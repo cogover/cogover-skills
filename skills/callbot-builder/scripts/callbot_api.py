@@ -292,25 +292,39 @@ def chain_sources(tool: dict[str, Any]) -> set[str]:
     return {str(v.get("from", "")).rsplit(".", 1)[0] for v in (inputs or {}).values() if isinstance(v, dict)}
 
 
-def chain_check(final: list[dict[str, Any]]) -> None:
-    """Đối chiếu mọi input nối với output của cấu hình cuối (tool trong spec + tool còn lại trên service) trước khi ghi:
-    service kiểm cả đồ thị khi lưu từng tool, nên đổi tên/bỏ output đang được dùng hoặc trỏ tới tool không tồn tại sẽ dừng
-    giữa chừng sau khi đã ghi một phần."""
-    outputs = {t["name"]: set(((t.get("config") or {}).get("outputs") or {}) if isinstance(t.get("config"), dict) else ())
-               for t in final}
-    problems = []
-    for tool in final:
-        inputs = (tool.get("config") or {}).get("inputs") if isinstance(tool.get("config"), dict) else None
-        for key, spec in (inputs or {}).items():
+def chain_errors(state: dict[str, dict[str, Any]]) -> set[str]:
+    """Input nối trỏ tới tool/output không tồn tại trong một trạng thái {tên tool: tool}."""
+    def cfg(tool: dict[str, Any]) -> dict[str, Any]:
+        return tool.get("config") if isinstance(tool.get("config"), dict) else {}
+    outputs = {name: set(cfg(t).get("outputs") or {}) for name, t in state.items()}
+    errors = set()
+    for name, tool in state.items():
+        for key, spec in (cfg(tool).get("inputs") or {}).items():
             src, _, out = str((spec or {}).get("from", "")).rpartition(".")
             if src not in outputs:
-                problems.append(f"{tool['name']}.{key} <- {src}.{out}: tool {src!r} does not exist")
+                errors.add(f"{name}.{key} <- {src}.{out}: tool {src!r} does not exist")
             elif out not in outputs[src]:
-                problems.append(f"{tool['name']}.{key} <- {src}.{out}: tool {src!r} has no output {out!r}")
-    if problems:
-        raise SystemExit("tool chaining would be rejected:\n  " + "\n  ".join(problems)
-                         + "\nTo rename/remove an output that other tools use: add the new output and move those tools first, "
-                           "then remove the old one in a second apply.")
+                errors.add(f"{name}.{key} <- {src}.{out}: tool {src!r} has no output {out!r}")
+    return errors
+
+
+def chain_check(existing: list[dict[str, Any]], writes: list[dict[str, Any]], deletes: list[str]) -> None:
+    """Service kiểm đồ thị nối tool ở TỪNG lần lưu/xoá (chỉ từ chối lỗi mới so với trước lần đó). Mô phỏng đúng thứ tự
+    apply sẽ ghi, bắt đầu từ trạng thái đang có trên service, để dừng trước khi ghi thay vì hỏng giữa chừng (vd đổi tên
+    output khi tool dùng nó vẫn đang trỏ tên cũ trên service)."""
+    state = {t["name"]: t for t in existing or []}
+    steps = [("save", t["name"], t) for t in writes] + [("delete", name, None) for name in deletes]
+    for action, name, tool in steps:
+        before = chain_errors(state)
+        if tool is None:
+            state.pop(name, None)
+        else:
+            state[name] = tool
+        new = sorted(chain_errors(state) - before)
+        if new:
+            raise SystemExit(f"tool chaining: {action} {name} would be rejected by the service:\n  " + "\n  ".join(new)
+                             + "\nTo rename/remove an output that other tools use: first add the new output and move those "
+                               "tools to it, then remove the old output in a second apply.")
 
 
 def chain_order(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -417,9 +431,8 @@ def apply_spec(client: Client, spec: dict[str, Any], do_apply: bool, prune: bool
             if missing:
                 raise SystemExit(f"tool {tool['name']} takes outputs of {sorted(missing)}, which --prune would delete")
         removed = list(reversed(chain_order(removed)))  # xoá tool dùng output trước tool nguồn
-    # cấu hình cuối sau lượt apply: tool trong spec + tool trên service không bị xoá
-    kept = [] if prune else [t for t in existing or [] if t["name"] not in set(names)]
-    chain_check(tools + kept)
+    # thứ tự ghi giống vòng ghi bên dưới: lưu tool theo chain_order, rồi xoá (khi --prune)
+    chain_check(existing or [], tools, [t["name"] for t in removed] if prune else [])
     print(("APPLYING" if do_apply else "DRY-RUN (add --apply to write)") + (f" callbot={callbot_id}" if callbot_id else ""),
           flush=True)
     signing_key = None  # trạng thái signing_secret_key của project do service trả về (không chứa key)
