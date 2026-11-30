@@ -37,7 +37,7 @@ Thành công: `{"r": 0, "msg": "OK", "data": ...}`. Lỗi: `r` là mã kiểu HT
 | `503` khi lưu hồ sơ ghi v2 | Không đọc được schema Object lúc lưu; cấu hình chưa được lưu, thử lại sau |
 | `403 byo_disabled` | Gửi key/SIP URI/project riêng khi Workspace không cho phép |
 | `404 no_portal`, `404 no_project`, `409 multiple_portals` | Workspace chưa gắn (hoặc gắn nhiều hơn một) tài khoản Call Center |
-| `400 validation` | Body callbot/tool sai, kèm mô tả trong `data.message` (ví dụ `voice is not supported by sarvam`, `callerScopeField is required for search`, `action update is not allowed on lead`, `config.fields is missing required fields of the object: [...]`) |
+| `400 validation` | Body callbot/tool sai, kèm mô tả trong `data.message` (ví dụ `voice is not supported by sarvam`, `callerScopeField (or scopeFrom) is required for search`, `tool chaining: ...`, `action update is not allowed on lead`, `config.fields is missing required fields of the object: [...]`) |
 | `400 invalid_params` | Khoá định danh hoặc `query` sai định dạng (`callbotId`, `toolId`, `objectSlug`, `sessionId`...) |
 | `400 invalid_phone_number`, `400 invalid_hotline` | `test_call` với `toNumber`/`fromNumber` không hợp lệ (số được chuẩn hoá về chữ số, `0...` thành `84...`) |
 | `400 invalid_action` | Action không tồn tại |

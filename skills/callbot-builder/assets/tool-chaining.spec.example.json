@@ -1,0 +1,109 @@
+{
+  "callbot": {
+    "name": "CSKH tra cứu yêu cầu hỗ trợ (nối tool)",
+    "provider": "openai_realtime",
+    "model": "gpt-realtime",
+    "voice": "marin",
+    "providerOptions": {
+      "language": "vi",
+      "timezone": "Asia/Ho_Chi_Minh"
+    },
+    "companyName": "Công ty Demo",
+    "recordEnabled": true,
+    "runAsPersonnelId": "PER0000EXAMPLE",
+    "maxDurationSec": 300,
+    "silenceTimeoutSec": 20,
+    "maxToolCalls": 12,
+    "welcomeMessage": "Xin chào, em là trợ lý tự động của Công ty Demo. Cuộc gọi có thể được ghi âm. Em có thể giúp gì cho anh chị?",
+    "instructions": "Bạn là trợ lý chăm sóc khách hàng của Công ty Demo, nói tiếng Việt, ngắn gọn, lịch sự.\n\nKhi khách hỏi về yêu cầu hỗ trợ (ticket) của mình: gọi ngay tool tim_yeu_cau, không hỏi số điện thoại hay mã khách hàng (hệ thống tự xác định theo số đang gọi). Đọc cho khách mã yêu cầu (serial), tiêu đề và trạng thái; không đọc id nội bộ. Khách muốn xem chi tiết một yêu cầu thì gọi tool chi_tiet_yeu_cau với _ref của đúng dòng khách chọn trong kết quả tim_yeu_cau.\n\nTool trả \"không tìm thấy\" thì báo khách chưa thấy yêu cầu nào gắn với số này. Tool trả caller_unidentified thì báo chưa xác định được hồ sơ của khách theo số đang gọi, không hỏi mã hay số khác để tra, đề nghị khách để lại thông tin để nhân viên liên hệ.\n\nKhi khách không cần gì thêm: chào ngắn và gọi end_call ngay trong lượt đó."
+  },
+  "tools": [
+    {
+      "kind": "cogover_object",
+      "name": "tim_lien_he",
+      "description": "Tìm hồ sơ liên hệ của chính người gọi theo số đang gọi. Thường không cần gọi trực tiếp: tool tim_yeu_cau tự dùng kết quả này.",
+      "params": [],
+      "config": {
+        "objectSlug": "contact",
+        "action": "search",
+        "callerScopeField": "phone_number",
+        "returnFields": [
+          "name"
+        ],
+        "size": 1,
+        "outputs": {
+          "contactId": "id"
+        }
+      }
+    },
+    {
+      "kind": "cogover_object",
+      "name": "tim_yeu_cau",
+      "description": "Tra các yêu cầu hỗ trợ của người gọi.",
+      "params": [
+        {
+          "key": "lien_he",
+          "type": "string",
+          "description": "Liên hệ (hệ thống tự điền)"
+        }
+      ],
+      "config": {
+        "objectSlug": "ticket",
+        "action": "search",
+        "paramFields": {
+          "lien_he": "contact"
+        },
+        "returnFields": [
+          "serial",
+          "name",
+          "status"
+        ],
+        "size": 3,
+        "inputs": {
+          "lien_he": {
+            "from": "tim_lien_he.contactId",
+            "pick": "all"
+          }
+        },
+        "scopeFrom": "lien_he",
+        "outputs": {
+          "ticketId": "id"
+        }
+      }
+    },
+    {
+      "kind": "cogover_object",
+      "name": "chi_tiet_yeu_cau",
+      "description": "Xem chi tiết một yêu cầu hỗ trợ khách chọn trong kết quả tim_yeu_cau.",
+      "params": [
+        {
+          "key": "id",
+          "type": "string",
+          "description": "Mã tham chiếu của dòng đã chọn"
+        }
+      ],
+      "config": {
+        "objectSlug": "ticket",
+        "action": "get",
+        "returnFields": [
+          "serial",
+          "name",
+          "status",
+          "description"
+        ],
+        "inputs": {
+          "id": {
+            "from": "tim_yeu_cau.ticketId",
+            "pick": "llm"
+          }
+        }
+      }
+    },
+    {
+      "kind": "system",
+      "name": "end_call",
+      "description": "Kết thúc cuộc gọi sau khi đã chào tạm biệt khách."
+    }
+  ],
+  "status": "active"
+}

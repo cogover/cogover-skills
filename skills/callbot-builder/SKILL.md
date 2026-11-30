@@ -1,15 +1,15 @@
 ---
 name: callbot-builder
-description: "Tạo, cấu hình và kiểm thử Callbot (voice AI agent gọi vào/gọi ra) của Cogover Call Center qua API từ nhu cầu khách hàng: chọn provider/model/giọng theo ngôn ngữ (gồm tiếng Ấn Độ qua Sarvam, tự nhận diện Hindi/Bengali), viết kịch bản và guardrail, múi giờ theo callbot, tool đọc bản ghi Cogover và tạo bản ghi bằng hồ sơ ghi (ticket, task gọi lại, lead, hẹn trả nợ) có xác nhận, kết quả cuộc gọi cho chiến dịch, mẫu tiếng Việt (CSKH, telesale, nhắc lịch) và thu hồi nợ Hindi/Bengali, rồi mô phỏng hội thoại, gọi thử và đọc lịch sử phiên để kiểm chứng. Phối hợp $cogover-api-auth, $object-info, $object-record."
+description: "Tạo, cấu hình và kiểm thử Callbot (voice AI agent gọi vào/gọi ra) của Cogover Call Center qua API từ nhu cầu khách hàng: chọn provider/model/giọng theo ngôn ngữ (gồm tiếng Ấn Độ qua Sarvam, tự nhận diện Hindi/Bengali), viết kịch bản và guardrail, múi giờ theo callbot, tool đọc bản ghi Cogover và tạo bản ghi bằng hồ sơ ghi (ticket, task gọi lại, lead, hẹn trả nợ) có xác nhận, nối output tool này làm input tool khác (tìm contact theo số rồi tìm ticket theo contact, http/AI Agent) trong phạm vi dữ liệu của người gọi, kết quả cuộc gọi cho chiến dịch, mẫu tiếng Việt (CSKH, telesale, nhắc lịch) và thu hồi nợ Hindi/Bengali, rồi mô phỏng hội thoại, gọi thử và đọc lịch sử phiên để kiểm chứng. Phối hợp $cogover-api-auth, $object-info, $object-record."
 metadata:
   author: cogover
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # Callbot Builder
 
-- **Phiên bản:** `1.2.0`
-- **Ngày phát hành:** `2026-11-16`
+- **Phiên bản:** `1.3.0`
+- **Ngày phát hành:** `2026-11-30`
 
 ## Phạm vi
 
@@ -74,12 +74,13 @@ Chọn theo ngôn ngữ và danh sách `managed` (chi tiết, giá trị hợp l
 
 Đọc [Tool của callbot](references/tools.md) trước khi tạo. Tối đa 20 tool, mỗi tool tối đa 15 tham số.
 
-- **Đọc:** `cogover_object` `search`/`count`/`get` trên một Object cố định. `search`/`count` bắt buộc `callerScopeField` (field điện thoại) và luôn bị ép lọc theo số khách. Chỉ trả field bot cần (xưng hô, dữ liệu để đọc/xác minh).
+- **Đọc:** `cogover_object` `search`/`count`/`get` trên một Object cố định. `search`/`count` bắt buộc một điều kiện phạm vi theo người gọi: `callerScopeField` (field điện thoại, luôn bị ép lọc theo số khách) hoặc `scopeFrom` (lọc theo bản ghi của chính người gọi lấy từ tool khác). Chỉ trả field bot cần (xưng hô, dữ liệu để đọc/xác minh).
+- **Nối tool:** output của tool này làm input của tool khác. Ví dụ `find_contact` theo số người gọi (output `contactId`), rồi `find_ticket` lọc theo `contact`, nên Object sau không cần field số điện thoại. Chuỗi dài bao nhiêu bước cũng được (service tự chạy tối đa 2 tool nguồn liền nhau, xa hơn bot gọi lần lượt); service tự điền giá trị, model không thấy và không chép id. Chỉ id bản ghi của chính người gọi mới làm phạm vi được. Gửi dữ liệu nối sang `http`/`cogover_agent` phải bật `allowExternal`. Đọc dữ liệu của cả công ty qua lookup phải bật `promoteToOwn` + `promoteAck`. Chi tiết, lỗi và ví dụ: [Nối tool](references/tools.md#nối-tool-output--input).
 - **Tạo bản ghi:** dùng **hồ sơ ghi v2** (`cogover_object`, `config.v: 2`, `action: create`): mỗi field chọn nguồn `bot` (bot hỏi khách), `fixed`, `server` (khách đang gọi `caller.contact`/`caller.lead`/`caller.account`, số gọi `call.number`, `now`, `run_as`, `session.id`) hoặc `choice` (bot chọn trong danh sách, ví dụ người phụ trách theo email). Service sinh tham số, kiểm tra theo schema Object, quy đổi ngày giờ theo múi giờ callbot và **luôn** đọc lại cho khách xác nhận. Mẫu Task gọi lại và ticket: [Hồ sơ ghi v2](references/tools.md#hồ-sơ-ghi-v2-write-profile).
 - **Sửa:** `cogover_object` `update` chỉ sửa bản ghi bot đã tạo trong cùng cuộc gọi bằng `create` kiểu cũ (cần id), không áp dụng cho lead/contact/account; bản ghi tạo bằng hồ sơ ghi không sửa được. `cogover_task` (task gọi lại kiểu cũ) vẫn chạy; tool mới dùng hồ sơ ghi.
 - Mỗi cuộc gọi tối đa 3 lệnh ghi cho mọi tool; hồ sơ ghi có thêm `maxPerSession` (1–3) và `maxPerNumberPerDay` (1–20). Nền tảng có thể chặn lệnh ghi có giá trị chép từ kết quả tool mà khách chưa nói ra: gắn khách bằng nguồn `server`, không để bot chép tên/id.
 - Tool hệ thống: `set_outcome` (kết quả có kiểu + việc chiến dịch làm tiếp; field `datetime` nhận giờ địa phương không offset; giờ gọi lại của chiến dịch phải là field tên `callback_at`), `end_call` (`reason`: `normal`, `announcement`, `voicemail`, `wrong_person`), `switch_to_consultant` (chuyển hàng đợi đã khai báo).
-- `http` (POST ra API ngoài, có `basic`/`hmac`) và `cogover_agent` (hỏi một AI Agent Cogover) khi dữ liệu nằm ngoài Object.
+- `http` (POST ra API ngoài, có `basic`/`hmac`; `readOnly: true` cho endpoint chỉ tra cứu, không cần khách xác nhận) và `cogover_agent` (hỏi một AI Agent Cogover) khi dữ liệu nằm ngoài Object.
 - Xem hàm tool đúng như model nhận bằng `rpc get_tool_function --callbot ID --tool TOOL_ID` (script nhận cả tên tool; cũng là bản cần dán lên Sarvam Voice Agents khi dùng `sarvam_agent`). Đổi `kind` của tool thì xoá rồi tạo lại, giữ được tên cũ.
 
 ### 4. Guardrail
@@ -88,7 +89,8 @@ Chọn theo ngôn ngữ và danh sách `managed` (chi tiết, giá trị hợp l
 
 | Rủi ro | Cách chặn |
 |---|---|
-| Lộ thông tin cho người khác | Tool đọc luôn giới hạn theo số khách; kịch bản bắt xác minh danh tính trước khi nói dữ liệu nhạy cảm, không tự đọc dữ liệu xác minh |
+| Lộ thông tin cho người khác | Tool đọc luôn giới hạn theo số khách, hoặc theo bản ghi của người gọi qua nối tool (`scopeFrom`, không để model điền id); chỉ `promoteToOwn` khi khách thật sự được xem dữ liệu cả công ty; kịch bản bắt xác minh danh tính trước khi nói dữ liệu nhạy cảm, không tự đọc dữ liệu xác minh |
+| Dữ liệu CRM ra hệ thống ngoài | Chỉ bật `allowExternal` cho tham số thật sự cần gửi sang `http`/`cogover_agent`; `readOnly` chỉ cho endpoint không ghi |
 | Ghi sai | Hồ sơ ghi v2 (luôn xác nhận, kiểm theo schema), chỉ để bot hỏi field thật sự cần, field còn lại `fixed`/`server`; `maxPerSession`, `maxPerNumberPerDay` |
 | Ngôn từ đe doạ, hứa hẹn ngoài thẩm quyền | Danh sách điều cấm cụ thể trong kịch bản; chuyển người thật hoặc hẹn gọi lại |
 | Cuộc gọi kéo dài, vòng lặp tool | `maxDurationSec` (30–1800), `silenceTimeoutSec` (5–120), `maxToolCalls` (1–50) |
@@ -97,7 +99,7 @@ Chọn theo ngôn ngữ và danh sách `managed` (chi tiết, giá trị hợp l
 
 ### 5. Tạo bằng spec
 
-Viết spec JSON gồm `callbot` (body của `create_callbot`), `tools[]` (body của `create_tool`) và `status` (`active`/`disabled`). Ví dụ đầy đủ: [assets/vi-an-phat/](assets/vi-an-phat/) (4 callbot tiếng Việt) và [assets/collections-spec.example.json](assets/collections-spec.example.json). Tool hồ sơ ghi v2 trong spec không cần `params` và không chứa `snapshot` (service tự đọc schema khi lưu); `apply` so config đã chuẩn hoá nên chạy lại không cập nhật thừa; sau khi đổi field/option của Object, chạy `apply --apply --resave-tools` để lưu lại schema cho tool hồ sơ ghi.
+Viết spec JSON gồm `callbot` (body của `create_callbot`), `tools[]` (body của `create_tool`) và `status` (`active`/`disabled`). `apply` tạo tool nguồn trước tool dùng output của nó; với `--prune`, xoá tool dùng output trước tool nguồn. Đổi tên hoặc bỏ một output đang có tool khác dùng thì làm hai lượt: thêm output mới và chuyển tool dùng sang, rồi mới bỏ output cũ (`apply` dừng trước khi ghi nếu phát hiện). Ví dụ đầy đủ: [assets/vi-an-phat/](assets/vi-an-phat/) (4 callbot tiếng Việt), [assets/collections-spec.example.json](assets/collections-spec.example.json) và [assets/tool-chaining.spec.example.json](assets/tool-chaining.spec.example.json) (nối tool: liên hệ → yêu cầu hỗ trợ → chi tiết). Tool hồ sơ ghi v2 trong spec không cần `params` và không chứa `snapshot` (service tự đọc schema khi lưu); `apply` so config đã chuẩn hoá nên chạy lại không cập nhật thừa; sau khi đổi field/option của Object, chạy `apply --apply --resave-tools` để lưu lại schema cho tool hồ sơ ghi.
 
 ```bash
 python3 scripts/callbot_api.py apply spec.json          # in kế hoạch, không ghi
@@ -122,4 +124,4 @@ Trước bước 2–3, xác nhận signing key của project đã có giá tr�
 
 ## Bàn giao
 
-Nêu ID/tên callbot, provider/model/giọng/ngôn ngữ, danh tính thực thi, danh sách tool (Object, action, field ghi, có cần xác nhận), outcome và việc chiến dịch làm tiếp, guardrail đã đặt, trạng thái signing key của project ("đã có" / "đã tạo mới" / "thiếu, chờ quản trị DB"). Liệt kê ca kiểm thử đã chạy kèm bằng chứng (session ID, giá trị field trước/sau), ca chưa kiểm được và lý do (chưa có hotline, chưa có số trong hồ sơ...), dữ liệu test đã tạo. Không đưa API Key, cookie hay số điện thoại thật của khách vào báo cáo.
+Nêu ID/tên callbot, provider/model/giọng/ngôn ngữ, danh tính thực thi, danh sách tool (Object, action, field ghi, có cần xác nhận, nối tool: nguồn → tham số, phạm vi, `allowExternal`/`promoteToOwn` đã bật), outcome và việc chiến dịch làm tiếp, guardrail đã đặt, trạng thái signing key của project ("đã có" / "đã tạo mới" / "thiếu, chờ quản trị DB"). Liệt kê ca kiểm thử đã chạy kèm bằng chứng (session ID, giá trị field trước/sau), ca chưa kiểm được và lý do (chưa có hotline, chưa có số trong hồ sơ...), dữ liệu test đã tạo. Không đưa API Key, cookie hay số điện thoại thật của khách vào báo cáo.

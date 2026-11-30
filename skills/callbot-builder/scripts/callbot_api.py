@@ -258,15 +258,111 @@ def covers(current: Any, wanted: Any) -> bool:
     return current == wanted
 
 
+CHAIN_KINDS = ("http", "cogover_object", "cogover_agent")
+
+
+def norm_chain(config: dict[str, Any]) -> dict[str, Any]:
+    """Khoá nối tool như service lưu: input luôn có `pick` (mặc định `all`) và `allowExternal`; output không có `object`
+    lưu dạng chuỗi; `promoteAck` chỉ đi kèm `promoteToOwn` khác rỗng; `readOnly`/`scopeFrom` rỗng thì không lưu."""
+    c = dict(config)
+    if c.get("inputs"):
+        c["inputs"] = {k: {"from": v.get("from"), "pick": str(v.get("pick") or "all").lower(),
+                           "allowExternal": bool(v.get("allowExternal"))} for k, v in c["inputs"].items()}
+    else:
+        c.pop("inputs", None)
+    if c.get("outputs"):
+        c["outputs"] = {k: (v if isinstance(v, str) else v.get("path") if not v.get("object") else
+                            {"path": v.get("path"), "object": v.get("object")}) for k, v in c["outputs"].items()}
+    else:
+        c.pop("outputs", None)
+    if c.get("promoteToOwn"):
+        c["promoteAck"] = bool(c.get("promoteAck"))
+    else:
+        c.pop("promoteToOwn", None)
+        c.pop("promoteAck", None)
+    for key in ("readOnly", "scopeFrom"):
+        if not c.get(key):
+            c.pop(key, None)
+    return c
+
+
+def chain_sources(tool: dict[str, Any]) -> set[str]:
+    """Tên các tool nguồn mà tool này lấy output (`config.inputs[*].from` = `<tool>.<output>`)."""
+    inputs = (tool.get("config") or {}).get("inputs") if isinstance(tool.get("config"), dict) else None
+    return {str(v.get("from", "")).rsplit(".", 1)[0] for v in (inputs or {}).values() if isinstance(v, dict)}
+
+
+def chain_errors(state: dict[str, dict[str, Any]]) -> set[str]:
+    """Input nối trỏ tới tool/output không tồn tại trong một trạng thái {tên tool: tool}."""
+    def cfg(tool: dict[str, Any]) -> dict[str, Any]:
+        return tool.get("config") if isinstance(tool.get("config"), dict) else {}
+    outputs = {name: set(cfg(t).get("outputs") or {}) for name, t in state.items()}
+    errors = set()
+    for name, tool in state.items():
+        for key, spec in (cfg(tool).get("inputs") or {}).items():
+            src, _, out = str((spec or {}).get("from", "")).rpartition(".")
+            if src not in outputs:
+                errors.add(f"{name}.{key} <- {src}.{out}: tool {src!r} does not exist")
+            elif out not in outputs[src]:
+                errors.add(f"{name}.{key} <- {src}.{out}: tool {src!r} has no output {out!r}")
+    return errors
+
+
+def chain_check(existing: list[dict[str, Any]], writes: list[dict[str, Any]], deletes: list[str]) -> None:
+    """Service kiểm đồ thị nối tool ở TỪNG lần lưu/xoá (chỉ từ chối lỗi mới so với trước lần đó). Mô phỏng đúng thứ tự
+    apply sẽ ghi, bắt đầu từ trạng thái đang có trên service, để dừng trước khi ghi thay vì hỏng giữa chừng (vd đổi tên
+    output khi tool dùng nó vẫn đang trỏ tên cũ trên service)."""
+    state = {t["name"]: t for t in existing or []}
+    steps = [("save", t["name"], t) for t in writes] + [("delete", name, None) for name in deletes]
+    for action, name, tool in steps:
+        before = chain_errors(state)
+        if tool is None:
+            state.pop(name, None)
+        else:
+            state[name] = tool
+        new = sorted(chain_errors(state) - before)
+        if new:
+            raise SystemExit(f"tool chaining: {action} {name} would be rejected by the service:\n  " + "\n  ".join(new)
+                             + "\nTo rename/remove an output that other tools use: first add the new output and move those "
+                               "tools to it, then remove the old output in a second apply.")
+
+
+def chain_order(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Sắp tool nguồn trước tool dùng output của nó (service từ chối tool trỏ tới nguồn chưa có); báo chu trình."""
+    by_name = {t["name"]: t for t in tools}
+    ordered: list[dict[str, Any]] = []
+    state: dict[str, int] = {}
+
+    def visit(name: str, path: list[str]) -> None:
+        if state.get(name) == 2:
+            return
+        if state.get(name) == 1:
+            raise SystemExit("spec.tools has an input cycle: " + " -> ".join(path + [name]))
+        state[name] = 1
+        for src in sorted(chain_sources(by_name[name])):
+            if src in by_name:
+                visit(src, path + [name])
+        state[name] = 2
+        ordered.append(by_name[name])
+
+    for tool in tools:
+        visit(tool["name"], [])
+    return ordered
+
+
 def norm_config(kind: str, config: Any) -> Any:
     """Điền giá trị mặc định service tự thêm để so sánh đúng cả khi spec bỏ một khoá."""
     config = dict(config or {})
+    if kind in CHAIN_KINDS:
+        config = norm_chain(config)
     if kind == "cogover_object":
         config = {**OBJECT_DEFAULTS, **config}
         if config.get("action") in ("create", "update"):
             config.setdefault("requiresConfirmation", True)
     elif kind == "http":
         config.setdefault("requiresConfirmation", True)
+    elif kind == "cogover_agent":
+        config.setdefault("waitSeconds", 12)  # service luôn lưu giá trị mặc định
     return config or None
 
 
@@ -309,6 +405,7 @@ def apply_spec(client: Client, spec: dict[str, Any], do_apply: bool, prune: bool
     names = [t.get("name") for t in tools]
     if len(set(names)) != len(names):
         raise SystemExit("spec.tools has duplicated names")
+    tools = chain_order(tools)  # nối tool: tạo/cập nhật nguồn trước
     callbots = client.rpc({"action": "list_callbots"}) or []
     target_id = spec.get("callbotId")
     match = [c for c in callbots if (str(c["id"]) == str(target_id) if target_id else c["name"] == wanted["name"])]
@@ -325,6 +422,17 @@ def apply_spec(client: Client, spec: dict[str, Any], do_apply: bool, prune: bool
         if cur is not None and cur.get("kind") != tool["kind"]:
             raise SystemExit(f"tool {tool['name']}: kind {cur.get('kind')} -> {tool['kind']} cannot change; "
                              "delete it first or rename")
+    removed = [t for t in existing or [] if t["name"] not in set(names)]
+    if prune:
+        # nối tool: tool trong spec còn lấy output của tool sắp xoá thì service từ chối xoá -> báo trước khi ghi
+        gone = {t["name"] for t in removed}
+        for tool in tools:
+            missing = chain_sources(tool) & gone
+            if missing:
+                raise SystemExit(f"tool {tool['name']} takes outputs of {sorted(missing)}, which --prune would delete")
+        removed = list(reversed(chain_order(removed)))  # xoá tool dùng output trước tool nguồn
+    # thứ tự ghi giống vòng ghi bên dưới: lưu tool theo chain_order, rồi xoá (khi --prune)
+    chain_check(existing or [], tools, [t["name"] for t in removed] if prune else [])
     print(("APPLYING" if do_apply else "DRY-RUN (add --apply to write)") + (f" callbot={callbot_id}" if callbot_id else ""),
           flush=True)
     signing_key = None  # trạng thái signing_secret_key của project do service trả về (không chứa key)
@@ -358,7 +466,7 @@ def apply_spec(client: Client, spec: dict[str, Any], do_apply: bool, prune: bool
                 client.rpc({"action": "update_tool", "callbotId": callbot_id, "toolId": cur["id"], "body": tool})
         else:
             step(f"tool {tool['name']} unchanged")
-    for tool in [t for t in existing or [] if t["name"] not in set(names)]:
+    for tool in removed:
         if prune:
             step(f"delete tool {tool['name']} ({tool['id']})")
             if do_apply:
