@@ -1,5 +1,22 @@
 # Changelog
 
+## 4.39.0 - 2026-11-30
+
+Callbot: nối output tool này làm input tool khác (tìm contact theo số người gọi rồi tìm ticket theo contact, http/AI Agent) trong phạm vi dữ liệu của chính người gọi.
+
+- `callbot-builder` 1.3.0:
+  - `references/tools.md`: mục mới "Nối tool (output → input)":
+    - khoá `outputs`, `inputs` (`from`, `pick` `all`/`first`/`llm` với `_ref`, `allowExternal`), `scopeFrom`, `promoteToOwn` + `promoteAck`, http `readOnly`;
+    - quy tắc phạm vi: chỉ id bản ghi của chính người gọi làm phạm vi được, field lookup chỉ `get`/ghi lookup trừ khi `promoteToOwn`;
+    - lỗi khi lưu: chu trình, nguồn không tồn tại, map trùng field, xoá/đổi tên tool nguồn;
+    - hành vi lúc chạy: tự chạy tool nguồn ≤ 2 cấp, `need_tool`, `caller_unidentified` khi > 5 hồ sơ trùng số, ghi lookup bằng id do service điền, đọc lại giá trị nối, mô phỏng chạy cả chuỗi.
+    - Cập nhật: `search`/`count` cần `callerScopeField` hoặc `scopeFrom`; không có số người gọi thì trả "không tìm thấy" (trước là `adapter_400`); `get` không nhận id do `create` trả về; http `readOnly` không tính vào giới hạn lệnh ghi; tool nguồn tự chạy tính vào `maxToolCalls`.
+  - `references/testing.md`: mô phỏng chạy chuỗi nối tool; ca kiểm thử nối tool và khách tự khai là người khác; mô phỏng không có số người gọi trả "không tìm thấy".
+  - `references/rpc-api.md`: thông báo lỗi `callerScopeField (or scopeFrom) is required`, `tool chaining: ...`.
+  - `assets/tool-chaining.spec.example.json` (mới): liên hệ theo số → yêu cầu hỗ trợ theo liên hệ → chi tiết yêu cầu khách chọn (`pick: llm`).
+  - `scripts/callbot_api.py`: `apply` tạo/cập nhật tool nguồn trước tool dùng output (báo chu trình), so khoá nối tool theo dạng service lưu (`pick`/`allowExternal` mặc định) để chạy lại không cập nhật thừa, `--prune` xoá tool dùng output trước tool nguồn và dừng trước khi ghi nếu tool trong spec còn dùng output của tool sắp xoá.
+  - `SKILL.md`: mô tả, phạm vi đọc, mục Nối tool, http `readOnly`, guardrail (phạm vi theo bản ghi người gọi, `allowExternal`), thứ tự `apply`, bàn giao.
+
 ## 4.38.1 - 2026-11-27
 
 Layout Rule Script: chặn gán object vào ô lookup qua `.value` (làm crash cả form).

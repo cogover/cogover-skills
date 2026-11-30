@@ -48,7 +48,8 @@ Bot **không sửa được lead, contact, account** (hồ sơ khách): `update`
 | `action` | `search`, `count`, `get`, `create`, `update` |
 | `paramFields` | Tham số → field slug; mọi khoá phải là `params[].key` |
 | `paramOps` | Chỉ cho `search`/`count`: toán tử theo tham số (`=` mặc định, `!=`, `>`, `>=`, `<`, `<=`, `like`, `startswith`); không dùng toán tử khác `=` trên `callerScopeField` |
-| `callerScopeField` | Field điện thoại của khách. Bắt buộc với `search`/`count`; service luôn thêm điều kiện field này bằng số khách, đè lên tham số của model |
+| `callerScopeField` | Field điện thoại của khách. `search`/`count` bắt buộc có đúng một trong `callerScopeField` hoặc `scopeFrom` (lọc theo bản ghi liên quan, xem [Nối tool](#nối-tool-output--input)); service luôn thêm điều kiện phạm vi, đè lên tham số của model |
+| `outputs`, `inputs`, `scopeFrom`, `promoteToOwn` | Nối output của tool này sang tool khác: [Nối tool](#nối-tool-output--input) |
 | `returnFields` | ≤ 20 field model được thấy (luôn kèm `id`) |
 | `writableFields` | ≤ 20 field được ghi; bắt buộc với `create`/`update` kiểu cũ. Tham số map tới field ngoài danh sách bị bỏ qua |
 | `size` | 1–5 bản ghi tối đa cho `search` |
@@ -56,11 +57,11 @@ Bot **không sửa được lead, contact, account** (hồ sơ khách): `update`
 
 Hành vi lúc chạy:
 
-- Số khách: gọi ra là số được gọi, gọi vào là số gọi đến, mô phỏng là số trong hồ sơ nhân sự của người chạy mô phỏng (không có số thì tool trả lỗi tra cứu `adapter_400`). Service gửi nguyên số này làm điều kiện `=` trên field điện thoại. Đã kiểm chứng: số Việt Nam lưu `+84...` khớp khi lọc bằng `84...` hoặc `0...`, nhưng số quốc gia khác thì không (cuộc gọi từ `91...` không tìm thấy bản ghi lưu `+91...`, bot đi nhánh tạo lead mới). Lưu số điện thoại đúng định dạng tổng đài/dialer gửi sang (có thể lưu thêm dạng đó vào field nhiều giá trị) và gọi thử một cuộc từ số thật của quốc gia đó trước khi chạy chiến dịch.
+- Số khách: gọi ra là số được gọi, gọi vào là số gọi đến, mô phỏng là số trong hồ sơ nhân sự của người chạy mô phỏng. Không có số (số ẩn, hồ sơ không có số) thì tool tra theo số trả "không tìm thấy". Service gửi nguyên số này làm điều kiện `=` trên field điện thoại. Đã kiểm chứng: số Việt Nam lưu `+84...` khớp khi lọc bằng `84...` hoặc `0...`, nhưng số quốc gia khác thì không (cuộc gọi từ `91...` không tìm thấy bản ghi lưu `+91...`, bot đi nhánh tạo lead mới). Lưu số điện thoại đúng định dạng tổng đài/dialer gửi sang (có thể lưu thêm dạng đó vào field nhiều giá trị) và gọi thử một cuộc từ số thật của quốc gia đó trước khi chạy chiến dịch.
 - `search` không có kết quả trả câu "không tìm thấy" như kết quả bình thường; lỗi khi đọc/ghi dữ liệu trả mã dạng `adapter_<r>` ("hệ thống tạm thời không tra cứu được"), ví dụ `adapter_400` khi Object chưa nhận field vừa thêm.
-- `update` chỉ sửa bản ghi **bot đã tạo trong chính cuộc gọi bằng tool `create` kiểu cũ** và luôn cần `id` (id tool đó trả về; hồ sơ ghi không trả id nên không sửa được). Không còn tự tìm bản ghi của người gọi theo `callerScopeField`; id lấy từ kết quả tra cứu nhưng không phải bot tạo bị từ chối. `get` chỉ nhận id đã xuất hiện trong phiên.
+- `update` chỉ sửa bản ghi **bot đã tạo trong chính cuộc gọi bằng tool `create` kiểu cũ** và luôn cần `id` (id tool đó trả về; hồ sơ ghi không trả id nên không sửa được). Không còn tự tìm bản ghi của người gọi theo `callerScopeField`; id lấy từ kết quả tra cứu nhưng không phải bot tạo bị từ chối. `get` chỉ nhận id đã xuất hiện trong kết quả tra cứu bản ghi của người gọi trong phiên. Id do tool `create` trả về không dùng để `get`. Muốn đọc bản ghi liên quan mà không để model chép id, nối id vào tham số `id` của `get` (xem [Nối tool](#nối-tool-output--input)).
 - `create` kiểu cũ chỉ ghi các field trong `writableFields` mà model gửi; field bắt buộc của Object phải có trong tham số. Gặp lỗi mạng/hết giờ, service gửi lại cùng một khoá chống trùng nên không tạo hai bản ghi cho một lần xác nhận.
-- Thiếu `runAsPersonnelId` hoặc thiếu `callerScopeField` ở `search`/`count`: tool trả "chưa được cấu hình".
+- Thiếu `runAsPersonnelId`, thiếu cả `callerScopeField` lẫn `scopeFrom` ở `search`/`count`, hoặc cấu hình nối tool không còn hợp lệ (tool nguồn bị xoá...): tool trả "chưa được cấu hình".
 
 ### Hồ sơ ghi v2 (write profile)
 
@@ -149,11 +150,67 @@ Kết quả `set_outcome` gắn vào phiên (`outcome`) và cập nhật trạng
 
 ## `http`
 
-POST tới `url` (HTTPS công khai; địa chỉ nội bộ bị chặn), `auth`: `none`, `basic` (cần `username`, mật khẩu đặt bằng `put_tool_secret`), `hmac` (secret đặt bằng `put_tool_secret`). `timeoutMs` 500–5000. `config`: `{"requiresConfirmation": true, "responseFields": ["data.status"]}`; thiếu `responseFields` thì model chỉ thấy `{status, ok}`. Luôn là thao tác ghi.
+POST tới `url` (HTTPS công khai; địa chỉ nội bộ bị chặn), `auth`: `none`, `basic` (cần `username`, mật khẩu đặt bằng `put_tool_secret`), `hmac` (secret đặt bằng `put_tool_secret`). `timeoutMs` 500–5000. `config`: `{"requiresConfirmation": true, "responseFields": ["data.status"]}`; thiếu `responseFields` thì model chỉ thấy `{status, ok}`. Là thao tác ghi, trừ khi đặt `"readOnly": true` cho endpoint chỉ tra cứu ([Nối tool](#nối-tool-output--input)).
 
 ## `cogover_agent`
 
 `config`: `{"agentId": "{AGENT_ID}", "waitSeconds": 12}` (0–20, mặc định 12): chuyển câu hỏi cho một AI Agent Cogover (dựng bằng [$agent-builder](../../agent-builder/SKILL.md)) và chờ câu trả lời; `0` là gửi không chờ. Service tự thêm tham số `question` khi `params` để trống.
+
+## Nối tool (output → input)
+
+Output của một tool làm input cho tool khác: ví dụ tìm contact theo số người gọi, rồi tìm ticket theo contact đó, nên ticket không cần field số điện thoại. Áp dụng cho `cogover_object` kiểu cũ (không phải hồ sơ ghi v2), `http` và `cogover_agent`; không áp dụng cho `cogover_task` và hồ sơ ghi v2. Hồ sơ ghi tự gắn khách bằng nguồn `server` `caller.*`. Chuỗi nối dài bao nhiêu bước cũng được (tool 1 → tool 2 → tool 3 ...). Trên màn cấu hình tool, tương ứng là mục "Output", ô "Lấy giá trị từ tool khác" của từng tham số và ô "Phạm vi". Spec chạy được: [assets/tool-chaining.spec.example.json](../assets/tool-chaining.spec.example.json).
+
+```json
+[
+  {"kind": "cogover_object", "name": "find_contact", "description": "Tìm hồ sơ của chính người gọi.",
+   "params": [],
+   "config": {"objectSlug": "contact", "action": "search", "callerScopeField": "phone_number",
+              "returnFields": ["name"], "size": 1,
+              "outputs": {"contactId": "id", "accountId": {"path": "account", "object": "account"}}}},
+  {"kind": "cogover_object", "name": "find_ticket", "description": "Tra các yêu cầu hỗ trợ của người gọi theo trạng thái.",
+   "params": [{"key": "lien_he", "type": "string", "description": "Liên hệ"},
+              {"key": "trang_thai", "type": "string", "description": "Trạng thái: new, in_progress, done"}],
+   "config": {"objectSlug": "ticket", "action": "search", "returnFields": ["serial", "name", "status"], "size": 3,
+              "paramFields": {"lien_he": "contact", "trang_thai": "status"},
+              "inputs": {"lien_he": {"from": "find_contact.contactId", "pick": "all"}},
+              "scopeFrom": "lien_he",
+              "outputs": {"ticketId": "id"}}}
+]
+```
+
+Các khoá trong `config`:
+
+| Khoá | Ý nghĩa |
+|---|---|
+| `outputs` | ≤ 10 `{tên: đường dẫn}`; tên theo `^[A-Za-z][A-Za-z0-9_]{0,31}$`. `cogover_object`: slug field (`id` hoặc field khác; field không nằm trong `returnFields` vẫn được đọc nhưng không đưa cho model). Field lookup khai `{"path": "<field>", "object": "<object đích>"}`; khi lưu, service kiểm field đó đúng là lookup tới object này (sai thì `400`). `http`: đường dẫn trên body phản hồi gốc, ví dụ `data.orders[*].id`, tối đa một `[*]`, các output có `[*]` phải cùng một danh sách. `cogover_agent`: chỉ `answer` |
+| `inputs` | `{key tham số: {"from": "<tool>.<output>", "pick": ..., "allowExternal": ...}}`; `key` phải là một `params[].key` của tool này. Service tự điền tham số này, model không thấy nó trong hàm (trừ `pick: llm`) |
+| `pick` | `all` (mặc định): mọi giá trị, lọc bằng toán tử `in`. `first`: dòng đầu (mới nhất). `llm`: mỗi dòng kết quả của tool nguồn có thêm `_ref` (dạng `<tool>.<lần chạy>.<dòng>`), model gửi `_ref` của dòng khách chọn; ref sai hoặc của lần chạy cũ bị từ chối |
+| `allowExternal` | Bắt buộc `true` cho mọi input của tool `http`/`cogover_agent`, vì dữ liệu được gửi ra endpoint ngoài hoặc vào một AI khác. Không dùng cho `cogover_object` |
+| `scopeFrom` | Chỉ `search`/`count`: key của một tham số trong `inputs` (có `paramFields`), dùng làm điều kiện phạm vi thay cho `callerScopeField`. Phải có đúng một trong hai |
+| `promoteToOwn` + `promoteAck: true` | Chỉ `cogover_object`: tên các output lookup (có `object`) được coi là bản ghi của chính người gọi, ví dụ công ty của contact, để dùng làm phạm vi. Khách sẽ đọc được dữ liệu của cả công ty, nên phải có `promoteAck: true` |
+| `readOnly` | Chỉ `http`: endpoint chỉ tra cứu. Không cần khách xác nhận, không tính vào giới hạn 3 lệnh ghi, không qua kiểm tra dữ liệu khách chưa nói, và được tự chạy làm nguồn. Chỉ bật khi endpoint thật sự không ghi gì |
+
+Phạm vi dữ liệu: chỉ id **bản ghi của chính người gọi** mới làm phạm vi đọc CRM được. Đó là `id` của tool đọc theo `callerScopeField`, `id` của tool đọc xuống từ bản ghi đó qua `scopeFrom`, hoặc output đã `promoteToOwn`.
+
+- Field lookup trên bản ghi đó (ví dụ `account` của contact) chỉ dùng được để `get` đúng bản ghi đó, hoặc ghi vào field lookup. Không dùng nó làm phạm vi `search`, trừ khi đã `promoteToOwn`.
+- Output của `http`, `cogover_agent`, của tool `create` và các field thường không bao giờ làm phạm vi.
+- Cấu hình vi phạm các quy tắc trên bị từ chối khi lưu (`400 validation`, message bắt đầu `tool chaining:`). Các trường hợp bị từ chối khác:
+  - tool nguồn hoặc output không tồn tại;
+  - chuỗi nối vòng (A → B → A);
+  - tham số khác map vào cùng field với input được nối;
+  - `id` của `get` dùng `pick: all`.
+- Không xoá, đổi tên hay bỏ output được của một tool đang làm nguồn cho tool khác. Xoá hoặc sửa tool dùng output trước.
+
+Hành vi lúc chạy:
+
+- Tool nguồn chưa chạy trong cuộc gọi: service tự chạy nó nếu đó là tool đọc (`cogover_object` search/count/get hoặc `http` có `readOnly`) và không cần tham số do model điền. Không tự chạy quá 2 cấp liền. Trường hợp còn lại, tool trả `need_tool` để bot gọi tool nguồn trước. `cogover_agent` không bao giờ tự chạy.
+- Tool nguồn không có giá trị (không tìm thấy contact): tool đọc trả "không tìm thấy" và không bỏ điều kiện phạm vi; tool ghi trả `missing_data`.
+- Số người gọi khớp hơn 5 bản ghi ở tool nguồn tra theo số (`pick: all`): trả `caller_unidentified`. Bot báo không xác định được khách, không hỏi mã hay số khác để tra. Nguồn khác trả `too_many`.
+- Ghi field lookup bằng id do service điền, ví dụ `create` ticket có `contact` lấy từ `find_contact.contactId`. Chỉ ghi được khi id đó là bản ghi của chính người gọi hoặc field lookup của nó, và field phải là lookup tới đúng object. Model không tự điền lookup được.
+- Câu đọc lại trước khi ghi có cả giá trị nối từ `http`, `cogover_agent` hoặc field thường, nhưng không đọc id. Nếu dữ liệu nguồn có dấu hiệu chèn lệnh thì lệnh ghi bị chặn như mục dưới.
+- Output chỉ giữ trong cuộc gọi, tool chạy lại thì thay bằng lần chạy mới. Id trong output không được đọc cho khách.
+- Mô phỏng chạy cả chuỗi tool đọc như cuộc gọi thật, kể cả tự chạy tool nguồn. Tool ghi và `http` vẫn chỉ chạy thử.
+- Lưu tool có `promoteToOwn` hoặc `allowExternal` được ghi vào nhật ký cấu hình của callbot, kèm người sửa và đích.
 
 ## Xác nhận thao tác ghi
 
@@ -176,8 +233,8 @@ Nền tảng coi kết quả tool là dữ liệu không tin cậy (không phả
 
 ## Giới hạn mỗi cuộc gọi
 
-- Tối đa 3 lệnh ghi được thực thi mỗi cuộc gọi, dùng chung cho mọi tool ghi (`create`/`update`/`http`/`cogover_task`/hồ sơ ghi). Thêm vào đó, mỗi tool hồ sơ ghi/`cogover_task` có `maxPerSession` và `maxPerNumberPerDay` riêng. Thiết kế mỗi cuộc gọi chỉ một lệnh ghi chính, chừa chỗ cho khách đổi ý.
-- Tổng số lần gọi tool không vượt `maxToolCalls` của callbot; nền tảng cũng giới hạn tần suất gọi tool và tạm tắt tool khi lỗi lặp lại nhiều lần trong một cuộc gọi.
+- Tối đa 3 lệnh ghi được thực thi mỗi cuộc gọi, dùng chung cho mọi tool ghi (`create`/`update`/`http` không có `readOnly`/`cogover_task`/hồ sơ ghi). Thêm vào đó, mỗi tool hồ sơ ghi/`cogover_task` có `maxPerSession` và `maxPerNumberPerDay` riêng. Thiết kế mỗi cuộc gọi chỉ một lệnh ghi chính, chừa chỗ cho khách đổi ý.
+- Tổng số lần gọi tool không vượt `maxToolCalls` của callbot, tính cả tool nguồn service tự chạy khi nối tool; nền tảng cũng giới hạn tần suất gọi tool và tạm tắt tool khi lỗi lặp lại nhiều lần trong một cuộc gọi.
 
 ## Sarvam Voice Agents (`sarvam_agent`)
 
