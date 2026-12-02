@@ -1,10 +1,11 @@
 # Giữ module nạp nhanh: tách phần theo điểm vào
 
-Snapshot tài liệu `@cogover/sdk` `0.18.0`, Cogover Dev CLI `0.22.0` và Backend API Reference ngày `2026-11-22`. Đọc khi tổ chức source của Custom Backend Module (mọi project), quyết định có khai báo `entryPointParts` hay không, đọc **Load profile** sau khi publish, và khi review code của project đã khai báo `entryPointParts: true`. Contract chi tiết: mục [Tổ chức route theo nhóm](cogover-sdk-usage-guide.md#tổ-chức-route-theo-nhóm) và [Giữ module nạp nhanh](cogover-sdk-usage-guide.md#giữ-module-nạp-nhanh) của SDK usage guide, [`router.route()`](cogover-sdk-api-reference.md#routerrouteprefix-string-router-scriptroutertschema-scriptroutertschema) của SDK API reference, [Hồ sơ nạp](custom-backend-module-api-reference.md#hồ-sơ-nạp) của Backend API Reference, [Phần theo điểm vào và Load profile](cli-session-and-delivery.md#phần-theo-điểm-vào-và-load-profile) của CLI reference. Tên file, Object và số liệu bên dưới chỉ minh hoạ.
+Snapshot tài liệu `@cogover/sdk` `0.18.0`, Cogover Dev CLI `0.22.0` và Backend API Reference ngày `2026-11-22`. Đọc khi tổ chức source của Custom Backend Module (mọi project), quyết định có khai báo `entryPointParts` hay không, đọc **Load profile** sau khi publish, và khi review code của project đã khai báo `entryPointParts: true`. Contract chi tiết: mục [Tổ chức route theo nhóm](cogover-sdk-usage-guide.md#tổ-chức-route-theo-nhóm) và [Giữ module nạp nhanh](cogover-sdk-usage-guide.md#giữ-module-nạp-nhanh) của SDK usage guide, [`router.route()`](cogover-sdk-api-reference.md#routerrouteprefix-string-router-scriptroutertschema-scriptroutertschema) của SDK API reference, [Hồ sơ nạp](custom-backend-module-api-reference.md#hồ-sơ-nạp) của Backend API Reference, [Phần theo điểm vào và Load profile](cli-session-and-delivery.md#phần-theo-điểm-vào-và-load-profile) của CLI reference; khác biệt của Runtime V2 (ngày `2026-12-02`): [Tương thích Runtime V2](runtime-v2-compatibility.md). Tên file, Object và số liệu bên dưới chỉ minh hoạ.
 
 ## 1. Vì sao
 
-- Mọi lần thực thi (HTTP route, record trigger, background job, Custom Module Action) bắt đầu bằng việc nạp code của module trong sandbox. Module lớn nạp lâu, rõ nhất ở lượt gọi đầu tiên sau khi publish hoặc sau một thời gian rảnh. Thời gian nạp sát giới hạn thời gian của lần thực thi để lại rất ít thời gian cho handler, đặc biệt với trigger before-change (`timeoutMs` từ 100 đến 3.000 ms, mặc định 2.000 ms; mọi trigger before-change của một thao tác ghi dùng chung tổng 8 giây; hết giờ thì thao tác ghi bị chặn).
+- Trên runtime trước đây, mọi lần thực thi (HTTP route, record trigger, background job, Custom Module Action) bắt đầu bằng việc nạp code của module trong sandbox. Module lớn nạp lâu, rõ nhất ở lượt gọi đầu tiên sau khi publish hoặc sau một thời gian rảnh. Thời gian nạp sát giới hạn thời gian của lần thực thi để lại rất ít thời gian cho handler, đặc biệt với trigger before-change (`timeoutMs` từ 100 đến 3.000 ms, mặc định 2.000 ms; mọi trigger before-change của một thao tác ghi dùng chung tổng 8 giây; hết giờ thì thao tác ghi bị chặn).
+- Trên Runtime V2, runtime mà mọi Project sẽ chuyển sang, module chỉ được nạp một lần khi version được chuẩn bị và mọi lần thực thi bắt đầu từ kết quả đó: thời gian nạp không tính vào từng lần thực thi, và code chạy lúc nạp chỉ chạy một lần (`RUNTIME_V2_TOP_LEVEL_ONCE`, [Tương thích Runtime V2](runtime-v2-compatibility.md#5-code-chạy-lúc-nạp-module)). Tổ chức file theo điểm vào, quy tắc "lệnh ở đầu file" (mục 4), Load profile, cảnh báo và khai báo `entryPointParts` vẫn theo tài liệu này: Backend API Reference vẫn mô tả chúng như trước. Quy tắc mục 4 về giá trị theo thời điểm và `console` lúc nạp cũng là điều kiện để code chạy đúng trên Runtime V2.
 - Khi publish, ngoài module biên dịch đầy đủ (*merged bundle*), Cogover dựng thêm các module nhỏ gọi là **phần** (*part*): trigger, job hoặc action được định nghĩa và export từ file riêng (không phải `src/main.ts`) có phần chỉ chứa code file đó cần; router con tạo trong file riêng và gắn bằng `router.route()` có phần cho các route của nó. `@cogover/sdk` là module dùng chung, nạp trước phần. Một lần thực thi chạy bằng phần thì chỉ nạp SDK và phần của nó.
 - Module đầy đủ luôn được dựng và là đường dự phòng: điểm vào không có phần, phần không dựng được hoặc version không chạy bằng phần đều dùng module đầy đủ như trước.
 - Lợi ích phụ thuộc kích thước module: một lần chạy bằng phần vẫn phải nạp SDK dùng chung (thường vài chục tới khoảng 100 ms). Module nhỏ (bundle đầy đủ vài trăm KiB) nạp đầy đủ chỉ mất xấp xỉ thời gian nạp SDK, nên chạy bằng phần gần như không nhanh hơn; ví dụ đo thật với bundle khoảng 177 KiB: bundle đầy đủ 83–104 ms, chạy bằng phần = SDK 63–87 ms + phần 4 ms. Lợi ích chỉ rõ khi module lớn dần; code đã tổ chức theo mục 3 từ đầu thì lúc đó chỉ cần khai báo (mục 5).
@@ -230,13 +231,14 @@ Kiểm trước khi bàn giao:
 
 Code chạy lúc file được nạp là mọi câu lệnh ở cấp cao nhất của file (ngoài thân hàm và handler), kể cả lời gọi hàm từ đó.
 
-**Được làm:** tính giá trị và tạo đối tượng của chính file: gọi hàm và static method của project (kể cả ở file khác) mà code của chúng cũng theo các quy tắc này, `.map()`, `.filter()`, vòng lặp, `if`, `try`, `throw`, hàm gọi ngay, `new Intl.Collator()`, đăng ký route trên router do chính file tạo, thêm vào mảng, đối tượng hoặc `Map` do chính file tạo (kể cả từ hàm của chính file), gọi `defineTrigger`/`defineJob`/`defineAction`.
+**Được làm:** tính giá trị và tạo đối tượng của chính file: gọi hàm và static method của project (kể cả ở file khác) mà code của chúng cũng theo các quy tắc này, `.map()`, `.filter()`, vòng lặp, `if`, `try`, `throw`, hàm gọi ngay, đăng ký route trên router do chính file tạo, thêm vào mảng, đối tượng hoặc `Map` do chính file tạo (kể cả từ hàm của chính file), gọi `defineTrigger`/`defineJob`/`defineAction`.
 
 **Không được làm:**
 
 - Thay đổi gì bên ngoài file: ghi vào biến hoặc đối tượng của file khác (registry được import, đối tượng cấu hình, danh sách mà một hàm trả về), đăng ký vào registry dùng chung, sửa tham số của hàm, sửa biến của file khác qua một hàm của file đó (ví dụ `configure(...)`, `setLocale(...)`, `initX()` của thư viện hay module dùng chung).
 - Sửa global hay đối tượng dựng sẵn: polyfill (`URL`, `TextEncoder`), vá prototype, gán lên `globalThis`.
-- Cho kết quả khác nhau giữa các lần nạp: `Date.now()`, `new Date()` không đối số, `Intl.DateTimeFormat#format()` không có ngày, `Math.random()`, `performance`, `globalThis`, global do runtime định nghĩa, dịch vụ SDK (`fetch`, `crypto`, `limits`...).
+- Dùng `Intl` ở bất kỳ đâu: Runtime V2 không có `Intl`, dùng lúc nạp làm module không khởi động được trên Runtime V2 (`RUNTIME_V2_INIT_FAILED`); định dạng và sắp xếp bằng hàm của project theo [Tương thích Runtime V2](runtime-v2-compatibility.md).
+- Cho kết quả khác nhau giữa các lần nạp: `Date.now()`, `new Date()` không đối số, `Math.random()`, `performance`, `globalThis`, global do runtime định nghĩa, dịch vụ SDK (`fetch`, `crypto`, `limits`...).
 - Thứ Cogover không kiểm được lúc publish (bị tính như thay đổi bên ngoài): gọi tham số, hàm bị gán nhiều lần, phương thức của giá trị không lần ra được là code của project hay kiểu built-in (chỉ nhận phương thức chỉ đọc thông dụng như `map`, `filter`, `includes`, `join`, `slice`, `split`, `trim`, `toString`), hàm `async` hay generator, `console.log()`, `Object.defineProperty()`, `Object.setPrototypeOf()`, `Object.create(prototype)`, `new Object(value)`, built-in gọi với đối số spread (`Math.max(...values)` thì được), phương thức hay chuyển đổi dữ liệu import từ file JSON, getter/setter/`toString`/`toJSON`/phương thức `Symbol` có tác động ra ngoài trong đối tượng hay class tạo lúc nạp.
 - Lời gọi phương thức của đối tượng hay class của project (`Config.select()`, `registry.get()`) chỉ được tính là an toàn khi không chỗ nào trong project, kể cả trong handler, đưa đối tượng hay class đó ra chỗ khác hoặc sửa nó: truyền vào hàm, gán sang biến khác, spread, đặt vào đối tượng/mảng khác, trả về, ghi một thành viên (`registry.get = ...`), tạo thể hiện (`new Config()`), đọc `prototype`, chuyển thành chuỗi hay JSON.
 
@@ -248,12 +250,14 @@ Hậu quả của vi phạm mà Cogover **phát hiện** được lúc publish (
 | `src/main.ts` (cùng các loại câu lệnh trên, kể cả `Date.now()` hay giá trị không tất định ở cấp cao nhất của `src/main.ts`) | Version không có phần nào, mọi điểm vào dùng module đầy đủ | `MAIN_TOP_LEVEL_EFFECT` (`mainTopLevelEffect`) |
 | Ghi global/đối tượng built-in ở bất kỳ đâu trong project, kể cả trong handler, hoặc module đầy đủ đổi chúng lúc nạp | Version không có phần nào | `PART_GLOBALS_MODIFIED` |
 
+Độc lập với bảng trên, `Date.now()`, `new Date()` không đối số, `Date()`, `Math.random()` và `console` chạy lúc nạp còn bị báo `RUNTIME_V2_TOP_LEVEL_ONCE`: trên Runtime V2 chúng chỉ chạy một lần cho mọi request, output console không hiện ra. "Hành vi giữ nguyên" ở bảng trên chỉ nói về phần; luôn chuyển các lời gọi đó vào handler.
+
 Rủi ro thật của khai báo `true` nằm ở vi phạm Cogover **không phát hiện** được: khi đó file gây hiệu ứng không được đưa vào mọi phần, và một điểm vào có thể chạy thiếu cấu hình hay quy tắc (kể cả quy tắc quyền) mà file đó đặt lúc nạp. Cogover không bảo đảm bắt được mọi vi phạm. Giới hạn đã biết (thuộc trách nhiệm của khai báo `true`, là thứ checklist mục 4.2 phải tìm):
 
 - `.name` của class hay hàm (cả `constructor.name`, `error.name`) có thể khác giữa module đầy đủ và phần khi hai file định nghĩa class hay hàm cấp module trùng tên: không dựa vào nó, tự đặt `name` ở chỗ cần (ví dụ `class OrderError extends Error { name = "OrderError"; }`).
 - Giá trị không lần ra được (tham số, kết quả một lời gọi) có phương thức trùng tên phương thức built-in chỉ đọc được nhận (`map`, `filter`, `includes`, `join`...), hoặc có getter, setter, `Proxy`, iterator, `toString`, `valueOf`, `toJSON`, phương thức `Symbol` chạy khi code lúc nạp đọc hay chuyển đổi nó: không được kiểm.
 - Đối tượng built-in bị sửa qua tên khác (`const p = Array.prototype; p.x = ...`) rồi hoàn tác trong lúc nạp: không được thấy.
-- Code lúc nạp phụ thuộc ngày giờ chạy như vào ngày publish.
+- Code lúc nạp phụ thuộc ngày giờ chạy như vào ngày publish. Trên Runtime V2 code lúc nạp chỉ chạy một lần khi version được chuẩn bị, nên giá trị đó cũng đứng yên cho mọi request.
 
 ### 4.1. Ví dụ sai và đúng
 
@@ -382,7 +386,7 @@ Dùng khi project sắp khai báo hoặc đã khai báo `entryPointParts: true`,
 - [ ] `src/main.ts` chỉ có import, các mảng export (`triggers`, `jobs`, `actions`), `createRouter()`, đăng ký route/`router.route()` trên router của chính nó và `export default router.toHandler()`.
 - [ ] Không câu lệnh cấp cao nhất nào gọi `configure`/`setX`/`initX`/`register*`, ghi vào đối tượng import từ file khác, hay `push`/`set` vào mảng/`Map` của file khác.
 - [ ] Không polyfill, vá prototype, gán `globalThis` ở bất kỳ đâu trong project (kể cả trong handler: `PART_GLOBALS_MODIFIED` xét cả project).
-- [ ] Không `Date.now()`, `new Date()`, `Math.random()`, `console.log()`, `fetch`, `crypto`, `limits` hay dịch vụ SDK khác ở cấp cao nhất.
+- [ ] Không `Intl`, `Date.now()`, `new Date()`, `Math.random()`, `console.log()`, `fetch`, `crypto`, `limits` hay dịch vụ SDK khác ở cấp cao nhất.
 - [ ] Code kiểm tra quyền, role, Super Admin, policy nghiệp vụ không phụ thuộc trạng thái do file khác đặt lúc nạp; quy tắc là hằng số hoặc đọc trong handler.
 - [ ] Không dựa vào `.name`, `constructor.name`, `error.name` của class/hàm; class lỗi tự đặt `name`.
 - [ ] Không chuyển đổi dữ liệu import từ JSON ở cấp cao nhất; không dùng getter/setter/`Proxy`/`toJSON` có tác động ra ngoài trong đối tượng tạo lúc nạp.
@@ -522,6 +526,7 @@ Lý do (`reason` của `entryPoints[]`) và cảnh báo (`warnings[].code`) thư
 | `ENTRY_POINTS_IN_BUNDLE` | Liệt kê điểm vào dùng module đầy đủ; xử lý theo `reason` của từng điểm vào |
 | `ROUTE_SHADOWED` | Route của router con không bao giờ được gọi vì route đứng trước trên router chính trả lời cùng request: đổi thứ tự hoặc đổi path |
 | `PART_NOT_SMALLER` | File import gần như cả module: import ít hơn từ file dùng chung |
+| `RUNTIME_V2_*` | Tương thích Runtime V2, không liên quan tới phần: xử lý theo mục [Cảnh báo lúc publish](runtime-v2-compatibility.md#10-cảnh-báo-lúc-publish) của Tương thích Runtime V2; `RUNTIME_V2_INIT_FAILED` chặn bàn giao |
 | `ROUTE_MATCH_MISMATCH`, `PART_REJECTED`, `PART_ORDER_MISMATCH`, `PARTS_LIMIT`, `PARTS_TIMEOUT`, `PARTS_BUILD_FAILED`, `PARTS_PLAN_MISMATCH` | Điểm vào bị ảnh hưởng dùng module đầy đủ; không cần sửa code để module chạy đúng. Lặp lại qua nhiều lần publish thì báo người dùng kèm mã và `message` |
 
 `level` của điểm vào trong `entryPoints[]` là `KIND` khi nó không có phần theo file mà chạy bằng phần dùng chung của cả loại (mọi trigger, mọi job hoặc mọi action của version), `BUNDLE` khi dùng module đầy đủ. Load profile chỉ để tham khảo: cảnh báo không bao giờ làm publish thất bại.
@@ -534,7 +539,7 @@ Tổng dung lượng source file mà `src/main.ts` import tới tối đa **6 Mi
 
 6 MiB là trần để publish được, không phải kích thước nên nhắm tới:
 
-- Bundle càng lớn nạp càng lâu: mọi lần thực thi không chạy bằng phần đều nạp cả bundle (mục 1).
+- Bundle càng lớn nạp càng lâu: trên runtime trước, mọi lần thực thi không chạy bằng phần đều nạp cả bundle (mục 1).
 - Bước kiểm bundle lúc publish cũng có giới hạn thời gian xử lý, nên bundle nhiều **code** cỡ vài MB có thể bị từ chối ở bước kiểm bundle lúc publish (version `FAILED`) trước khi chạm 6 MiB. Bundle nặng **dữ liệu** (bảng tra cứu lớn) ít gặp trường hợp này hơn.
 - Kích thước nên nhắm tới thấp hơn nhiều: module đầy đủ dưới 500 KB và mỗi phần dưới 400 KB (mục 3.5); lớn hơn thì Load profile báo `BUNDLE_SIZE_HIGH`/`PART_SIZE_HIGH`.
 - Module lớn: tổ chức theo điểm vào (mục 3) và chạy bằng phần khi bảng mục 5.1 cho phép; dữ liệu lớn tách file riêng chỉ điểm vào cần mới import, hoặc đưa ra Object hay file của Workspace và đọc khi cần; theo dõi `LOAD_TIME_HIGH`, `PART_SIZE_HIGH` và `BUNDLE_SIZE_HIGH` trong Load profile sau mỗi lần publish.

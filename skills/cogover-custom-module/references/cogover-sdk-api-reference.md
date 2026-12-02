@@ -3672,7 +3672,7 @@ Lời gọi đã chạy báo `COMPLETED` kèm output, hoặc `FAILED` với mộ
 | `SCRIPT_ERROR` | Handler ném lỗi SDK. `details.scriptErrorCode` là mã của lỗi đó, như `VALIDATION_ERROR` hoặc `NOT_FOUND`, kèm cùng thông báo an toàn mà HTTP route trả cho mã đó. Mọi lỗi khác được báo với thông báo `The action handler failed`. |
 | `TIMEOUT` | Lời gọi vượt `timeoutMs`; `details.timeoutMs` là giới hạn đã áp dụng. |
 | `RATE_LIMITED` | Lời gọi vượt một ngân sách của lần thực thi; `details.budget` mô tả ngân sách đó. |
-| `SCRIPT_ERROR` với `details.reason` là `"RESOURCE_LIMIT_EXCEEDED"` | Handler dùng hết một giới hạn tài nguyên của sandbox: số câu lệnh, bộ nhớ hoặc stack. |
+| `SCRIPT_ERROR` với `details.reason` là `"RESOURCE_LIMIT_EXCEEDED"` | Handler dùng hết một giới hạn tài nguyên của sandbox: bộ nhớ hoặc stack, và trên runtime trước còn có số câu lệnh. Runtime V2 không giới hạn số câu lệnh: vòng lặp không dừng sẽ chạy tới `TIMEOUT`, còn đệ quy quá sâu ném `RangeError` mà handler bắt được. |
 | `PERMISSION_DENIED` | Handler để lọt `PermissionDeniedError`, ví dụ khi ghi trong action `"read"`. Trong lúc activate version mới, lời gọi có thể thất bại trong chốc lát với `details.reason` là `"PROJECT_POLICY_NOT_APPROVED"` trước khi chạy; lần gửi lại của bên gọi sẽ chạy. |
 | `INTERNAL_ERROR` | Lỗi khác. |
 

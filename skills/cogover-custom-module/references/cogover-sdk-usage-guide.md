@@ -1,6 +1,6 @@
 # Hướng dẫn sử dụng `@cogover/sdk`
 
-Snapshot tài liệu `@cogover/sdk` `0.16.0` ngày `2026-10-13`, bổ sung `categories` của `notifications.send` (`0.17.0`) ngày `2026-10-23`, `router.route()` gắn router con và mục Giữ module nạp nhanh (`0.18.0`, khai báo `entryPointParts` cần Dev CLI từ `0.22.0` và Workspace hỗ trợ) ngày `2026-11-20`, đi kèm [SDK API reference](cogover-sdk-api-reference.md). Sub-agent backend đọc trước khi code để nắm mẫu handler, chọn field khi đọc record (`fields` bắt buộc, `"*"`), đọc record liên kết (`expandLookups`), đếm/tổng hợp record (`records.aggregate`), ngân sách của một lần thực thi (capability call, lời gọi cục bộ, record đọc/ghi, đọc mức đã dùng bằng `limits.usage()`), filter, fetch, secret/credential, mã hoá/giải mã và chữ ký (AES, RSA, ECDSA), state, lock, push message (làm mới record, toast, message ngầm), background job (enqueue, lịch cron, retry), Custom Module Action cho Process và AI Agent gọi (`defineAction`, schema builder `s`, `effect`, danh tính chạy), khởi chạy Process và AI Agent từ code (`processes.start`/`agents.start`, job nhận kết quả `onComplete`/`onResult`, mục `processes`/`agents` của identity policy, `deliverTo` để agent chủ động nhắn chat cho một nhân sự và kết quả `delivery`), gửi notification và email (người nhận, notification channel, danh mục thông báo `categories`, hộp thư gửi, grant `email` trong identity policy, idempotency key), đọc cơ cấu tổ chức (phòng ban, vị trí, nhân sự, chuỗi quản lý, kiểm tra người duyệt), chọn danh tính, cho phép thao tác theo role của người gọi (Super Admin, danh sách role), record trigger (before-change và after-change), TypeScript config (TypeScript 5.0 trở lên), router (gắn router con bằng `router.route()`), tổ chức file để module nạp nhanh (phần theo điểm vào, quy tắc code chạy lúc nạp, khai báo `entryPointParts`) và nhận webhook; contract chi tiết theo API reference. Object, field và giá trị trong ví dụ chỉ minh họa.
+Snapshot tài liệu `@cogover/sdk` `0.16.0` ngày `2026-10-13`, bổ sung `categories` của `notifications.send` (`0.17.0`) ngày `2026-10-23`, `router.route()` gắn router con và mục Giữ module nạp nhanh (`0.18.0`, khai báo `entryPointParts` cần Dev CLI từ `0.22.0` và Workspace hỗ trợ) ngày `2026-11-20`, câu về nạp module và `Intl` lúc nạp ở mục Giữ module nạp nhanh sửa theo [Runtime V2](runtime-v2-compatibility.md) ngày `2026-12-02` (tài liệu SDK đã phát hành chưa có sửa đổi này), đi kèm [SDK API reference](cogover-sdk-api-reference.md). Sub-agent backend đọc trước khi code để nắm mẫu handler, chọn field khi đọc record (`fields` bắt buộc, `"*"`), đọc record liên kết (`expandLookups`), đếm/tổng hợp record (`records.aggregate`), ngân sách của một lần thực thi (capability call, lời gọi cục bộ, record đọc/ghi, đọc mức đã dùng bằng `limits.usage()`), filter, fetch, secret/credential, mã hoá/giải mã và chữ ký (AES, RSA, ECDSA), state, lock, push message (làm mới record, toast, message ngầm), background job (enqueue, lịch cron, retry), Custom Module Action cho Process và AI Agent gọi (`defineAction`, schema builder `s`, `effect`, danh tính chạy), khởi chạy Process và AI Agent từ code (`processes.start`/`agents.start`, job nhận kết quả `onComplete`/`onResult`, mục `processes`/`agents` của identity policy, `deliverTo` để agent chủ động nhắn chat cho một nhân sự và kết quả `delivery`), gửi notification và email (người nhận, notification channel, danh mục thông báo `categories`, hộp thư gửi, grant `email` trong identity policy, idempotency key), đọc cơ cấu tổ chức (phòng ban, vị trí, nhân sự, chuỗi quản lý, kiểm tra người duyệt), chọn danh tính, cho phép thao tác theo role của người gọi (Super Admin, danh sách role), record trigger (before-change và after-change), TypeScript config (TypeScript 5.0 trở lên), router (gắn router con bằng `router.route()`), tổ chức file để module nạp nhanh (phần theo điểm vào, quy tắc code chạy lúc nạp, khai báo `entryPointParts`) và nhận webhook; contract chi tiết theo API reference. Object, field và giá trị trong ví dụ chỉ minh họa.
 
 ## Custom Backend Module là gì?
 
@@ -1278,7 +1278,9 @@ nhóm có thể dùng chung prefix, ví dụ `/me`, miễn route của chúng kh
 
 Hướng dẫn áp dụng, ví dụ trước/sau, checklist và cách đọc Load profile: [Giữ module nạp nhanh](keep-module-fast-to-load.md).
 
-Mỗi lượt gọi nạp code module mà nó chạy. Khi module được publish, Cogover có thể chỉ
+Trên runtime trước, mỗi lượt gọi nạp code module mà nó chạy; trên Runtime V2, module
+được nạp một lần khi version được chuẩn bị và mọi lượt gọi bắt đầu từ kết quả đó (xem
+[Tương thích Runtime V2](runtime-v2-compatibility.md)). Khi module được publish, Cogover có thể chỉ
 nạp phần code mà một trigger, job, action hoặc nhóm route cần thay vì cả module, nhờ đó
 lượt gọi đầu tiên sau khi publish hoặc sau một thời gian rảnh nhanh hơn nhiều. Load
 profile của `cogover-dev publish` cho biết mỗi điểm vào được gì. Để tận dụng:
@@ -1294,13 +1296,13 @@ profile của `cogover-dev publish` cho biết mỗi điểm vào được gì. 
 - Code chạy khi file được nạp có thể tính giá trị và tạo đối tượng của riêng nó: gọi
   hàm và static method của chính module (kể cả ở file khác) mà code của chúng cũng theo
   các quy tắc này, `.map()`, `.filter()`, vòng lặp, `if`, `try`, `throw`, hàm gọi
-  ngay, `new Intl.Collator()`, đăng ký route trên router do chính file tạo, thêm vào
+  ngay, đăng ký route trên router do chính file tạo, thêm vào
   mảng, đối tượng hoặc `Map` do chính file đó tạo (kể cả từ hàm của chính file). Nó
   không được thay đổi gì ở bên ngoài: biến hoặc đối tượng của file khác (registry được
   import, đối tượng cấu hình, danh sách mà một hàm trả về), global hay prototype, tham
   số của hàm, biến của file khác từ một hàm của file đó.
 - Nó cũng phải cho cùng kết quả mỗi lần nạp: không dùng `Date.now()`, `new Date()`
-  không đối số, `Intl.DateTimeFormat#format()` không có ngày, `Math.random()`,
+  không đối số, `Intl` (Runtime V2 không có `Intl`), `Math.random()`,
   `performance`, `globalThis`, global do runtime định nghĩa, hay dịch vụ SDK như
   `fetch`, `crypto`, `limits` khi các file đang nạp.
 - Lời gọi phương thức của một đối tượng hay class của bạn (`Config.select()`,

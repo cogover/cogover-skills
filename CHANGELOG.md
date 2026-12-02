@@ -1,5 +1,17 @@
 # Changelog
 
+## 4.41.0 - 2026-12-02
+
+Custom Backend Module viết để chạy đúng trên Runtime V2: hàm định dạng và sắp xếp không dùng `Intl`, giá trị theo request tính trong handler, đọc và xử lý cảnh báo `RUNTIME_V2_*` lúc publish.
+
+- `cogover-custom-module` 1.27.0:
+  - `references/runtime-v2-compatibility.md` (mới): những gì không đổi; bảng khác biệt (không `Intl`, `toLocaleString`/`toLocaleDateString`/`toLocaleTimeString`/`localeCompare` bỏ qua locale và tùy chọn, code top-level chạy một lần, thông điệp lỗi engine và `error.stack` khác, không `Atomics`, không giới hạn số câu lệnh, bộ nhớ với chuỗi rất lớn, đệ quy sâu ném `RangeError`) kèm giá trị trước/sau; `src/lib/format.ts` (`formatNumber`, `formatVnd`, `formatUsd`, `formatDate`) và `src/lib/compare.ts` (`compareVietnamese`, `sortVietnamese`) chép nguyên văn cùng hành vi và giới hạn (`TypeError`/`RangeError`, `-0`, `\u00a0` trước `₫`, ngày trước 1976); bảng cảnh báo `RUNTIME_V2_*` và việc agent làm; kiểm thử (chạy local bằng Node.js không lộ khác biệt, xoá `Intl` trong unit test, so đúng chuỗi kết quả, preview đúng version); các bước chuyển đổi project có sẵn; checklist trước khi publish và bàn giao.
+  - `SKILL.md`: mô tả; dòng tài liệu cho mọi việc viết, review, publish code backend; dòng capability định dạng/sắp xếp và lưu ý Runtime V2 ở dòng tổ chức file và dòng ngân sách; bước 1 mục 5 ghi chuỗi kỳ vọng và hàm định dạng/sắp xếp trong contract; bước 8 quy tắc code Runtime V2, test chuỗi kết quả và điều kiện kết thúc; bước 9 xử lý cảnh báo `RUNTIME_V2_*` (`RUNTIME_V2_INIT_FAILED` là blocker) và kiểm chuỗi kết quả trên Workspace; bước 10 bàn giao kết quả cảnh báo; ghi chú snapshot.
+  - `references/custom-backend-module-api-reference.md`: mục Hồ sơ nạp (trên Runtime V2 module nạp một lần khi version được chuẩn bị), `count`/`findings` của `warnings[]`, bảy mã `RUNTIME_V2_*` và đoạn về năm cảnh báo phân tích mã nguồn; `SCRIPT_ERROR` của Custom Module Action: Runtime V2 không giới hạn số câu lệnh, vòng lặp chạy tới `TIMEOUT`, đệ quy sâu ném `RangeError`.
+  - `references/cogover-sdk-usage-guide.md`, `references/cogover-sdk-api-reference.md`: sửa câu "mỗi lượt gọi nạp code module", bỏ `new Intl.Collator()` khỏi danh sách được làm lúc nạp, `Intl` trong danh sách không dùng lúc nạp, giới hạn số câu lệnh của `RESOURCE_LIMIT_EXCEEDED` chỉ còn trên runtime trước.
+  - `references/keep-module-fast-to-load.md`: thời gian nạp mỗi lần thực thi là của runtime trước, trên Runtime V2 module nạp một lần; tổ chức file, Load profile và `entryPointParts` giữ nguyên; bỏ `new Intl.Collator()` khỏi danh sách được làm, thêm `Intl` vào danh sách không làm và checklist; `RUNTIME_V2_TOP_LEVEL_ONCE` cho `Date.now()`/`Math.random()`/`console` lúc nạp; dòng `RUNTIME_V2_*` trong bảng cảnh báo.
+  - `references/backend-review-and-testing.md`, `references/security-review.md`, `references/performance-testing.md`: điểm review Runtime V2 (locale, top-level, thông điệp lỗi, vòng lặp), giá trị ngẫu nhiên dùng cho bảo mật và trạng thái chống lặp không đặt ở top-level, quyết định quyền không dựa vào nội dung lỗi; đo vòng lặp nặng CPU và chuỗi lớn, `TRIGGER_TIMEOUT` là `FAIL`.
+
 ## 4.40.0 - 2026-12-02
 
 Skill mới `realtime-agent-assist`: thiết lập và dùng AI Assist (AI Agent gợi ý realtime cho tư vấn viên trong cuộc gọi).
