@@ -1,0 +1,4 @@
+interface:
+  display_name: "Realtime Agent Assist"
+  short_description: "Thiết lập và dùng AI Assist gợi ý realtime cho tư vấn viên Cogover Call Center"
+  default_prompt: "Dùng $realtime-agent-assist để tạo AI Agent gợi ý cho tư vấn viên, bật AI Assist trên hotline/hàng đợi, hướng dẫn tư vấn viên sử dụng và kiểm thử bằng một cuộc gọi."

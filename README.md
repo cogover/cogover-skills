@@ -15,6 +15,7 @@ For the current release, see [VERSION.md](VERSION.md) and [CHANGELOG.md](CHANGEL
 | Authenticate API requests and manage credentials | [cogover-api-auth](skills/cogover-api-auth/SKILL.md) |
 | Build AI Agents, Skills, Tools, and knowledge retrieval; test conversations | [agent-builder](skills/agent-builder/SKILL.md) |
 | Build and test voice Callbots for inbound and outbound calls | [callbot-builder](skills/callbot-builder/SKILL.md) |
+| Set up and use real-time AI Assist for call center agents | [realtime-agent-assist](skills/realtime-agent-assist/SKILL.md) |
 | Build custom frontends and backends | [cogover-custom-module](skills/cogover-custom-module/SKILL.md) |
 | Design schemas in Excel | [create-cogover-objects](skills/create-cogover-objects/SKILL.md) |
 | Look up and manage Objects, fields, and formulas | [object-info](skills/object-info/SKILL.md) |
