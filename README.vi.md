@@ -15,6 +15,7 @@ Release hiện tại: xem [VERSION.md](VERSION.md) và [CHANGELOG.md](CHANGELOG.
 | Xác thực API và quản lý credential | [cogover-api-auth](skills/cogover-api-auth/SKILL.md) |
 | Xây AI Agent, Skill, Tool, tra cứu kiến thức và kiểm thử hội thoại | [agent-builder](skills/agent-builder/SKILL.md) |
 | Xây và kiểm thử Callbot (voice AI) gọi vào/gọi ra | [callbot-builder](skills/callbot-builder/SKILL.md) |
+| Thiết lập và dùng AI Assist gợi ý realtime cho tư vấn viên tổng đài | [realtime-agent-assist](skills/realtime-agent-assist/SKILL.md) |
 | Xây frontend/backend tùy chỉnh | [cogover-custom-module](skills/cogover-custom-module/SKILL.md) |
 | Thiết kế schema bằng Excel | [create-cogover-objects](skills/create-cogover-objects/SKILL.md) |
 | Tra cứu và quản lý Object/field/formula | [object-info](skills/object-info/SKILL.md) |

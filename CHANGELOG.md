@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.40.0 - 2026-12-02
+
+Skill mới `realtime-agent-assist`: thiết lập và dùng AI Assist (AI Agent gợi ý realtime cho tư vấn viên trong cuộc gọi).
+
+- `realtime-agent-assist` 1.0.0:
+  - `SKILL.md`: phạm vi, điều kiện (project được bật AI Assist, quyền), quy trình tạo AI Agent gợi ý, bật trên hotline/hàng đợi, hướng dẫn TVV, kiểm thử, bàn giao.
+  - `references/setup.md`: cách hoạt động, quyền và dữ liệu (chạy bằng quyền TVV, thao tác cần duyệt bị từ chối, tra cứu theo số gọi đến), trường Agent khuyến nghị, model nhận dạng giọng nói và ngôn ngữ (`sttModelId`, `sttLanguage`, List model `REALTIME_STT`), bảng ưu tiên hàng đợi On/Off/Follow hotline so với hotline.
+  - `references/agent-prompt.md`: nguyên tắc và mẫu System Prompt cho gợi ý/Hỏi AI/tóm tắt, mã kết quả cố định của tóm tắt, cách tổ chức tài liệu và Tool chỉ đọc, ca chat thử.
+  - `references/agent-usage.md`: hướng dẫn TVV: cột Cuộc gọi, softphone thu nhỏ và thanh nút, trạng thái, gợi ý (ghim, gợi ý ngay, phản hồi), Hỏi AI, che OTP/thẻ/CCCD, tóm tắt sau cuộc gọi và ghi vào phiếu.
+  - `references/testing.md`: kịch bản gọi thử, ca bổ sung (giữ máy, F5, hàng đợi tắt AI, chuyển máy, chèn chỉ thị), tiêu chí đánh giá, bảng xử lý sự cố.
+
 ## 4.39.0 - 2026-11-30
 
 Callbot: nối output tool này làm input tool khác (tìm contact theo số người gọi rồi tìm ticket theo contact, http/AI Agent) trong phạm vi dữ liệu của chính người gọi.
