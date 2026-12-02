@@ -4183,6 +4183,90 @@ version đã publish. `onComplete` và `onResult` bị từ chối bằng `Cogov
 lần start mà không có hai tuỳ chọn này và đọc kết quả bằng `get`, rồi publish project
 để thử job.
 
+## Định dạng và sắp xếp
+
+Runtime V2 không có đối tượng `Intl`, và ở đó `toLocaleString`,
+`toLocaleDateString`, `toLocaleTimeString`, `localeCompare` bỏ qua locale và tùy
+chọn. Các hàm dưới đây định dạng số, tiền và ngày giờ, so sánh chuỗi tiếng Việt
+mà không cần chúng, và cho cùng chuỗi kết quả trên Runtime V2, trên runtime trước
+và trong Node.js. Đây là hàm thuần: không gọi dịch vụ nào của Cogover, không tính
+vào ngân sách nào và dùng được ở mọi nơi, kể cả lúc module đang nạp.
+
+Các hàm có từ 0.19.0. Code import chúng chỉ publish được khi Cogover đã hỗ trợ
+`@cogover/sdk` 0.19.0 cho Workspace của bạn; trước đó việc publish thất bại với
+lỗi biên dịch nêu tên hàm. Hướng dẫn tương thích Runtime V2 có đúng các hàm này
+dưới dạng file để chép vào Project thay cho việc import.
+
+```typescript
+type NumberLocale = "vi" | "en";
+const VIETNAM_OFFSET_MINUTES: number; // 420 (GMT+7)
+
+function formatNumber(value: number, locale?: NumberLocale, maxDecimals?: number, minDecimals?: number): string;
+function formatVnd(value: number): string;
+function formatUsd(value: number): string;
+function formatDate(value: Date | number, pattern?: string, offsetMinutes?: number): string;
+function compareVietnamese(a: string, b: string): number;
+function sortVietnamese<T>(items: readonly T[], key?: (item: T) => string): T[];
+```
+
+### `formatNumber(value, locale?, maxDecimals?, minDecimals?)`
+
+Định dạng `value` như `toLocaleString` trên runtime trước: nhóm chữ số theo ba,
+tối đa `maxDecimals` chữ số thập phân (mặc định `3`), bỏ số 0 ở cuối xuống còn
+`minDecimals` (mặc định `0`), làm tròn nửa ra xa số 0 trên dạng thập phân ngắn
+nhất của số. `locale` là `"vi"` (mặc định: nhóm bằng `.`, thập phân bằng `,`)
+hoặc `"en"` (nhóm bằng `,`, thập phân bằng `.`). Số lớn được viết đầy đủ, không
+dùng ký hiệu khoa học; `NaN`, `Infinity` và `-Infinity` cho `NaN`, `∞` và `-∞`.
+
+Ném `TypeError` khi `value` không phải số (chuỗi, `null`, `undefined`, `bigint`),
+và `RangeError` với locale khác, số chữ số thập phân không phải số nguyên từ 0
+tới 20, hoặc `minDecimals` lớn hơn `maxDecimals`.
+
+### `formatVnd(value)` và `formatUsd(value)`
+
+`formatVnd` cho tiền đồng không có phần thập phân, với dấu cách không ngắt dòng
+(`\u00a0`) trước `₫` như runtime trước. `formatUsd` cho đô la Mỹ với hai chữ số
+thập phân và dấu âm đặt trước `$`. Cả hai ném `TypeError` khi `value` không phải
+số.
+
+### `formatDate(value, pattern?, offsetMinutes?)`
+
+Định dạng một `Date` hoặc số mili giây theo múi giờ cố định, lệch
+`offsetMinutes` phút so với UTC (mặc định `VIETNAM_OFFSET_MINUTES`, GMT+7, không
+có giờ mùa hè). `pattern` (mặc định `"dd/MM/yyyy"`) nhận các token `yyyy`, `MM`,
+`M`, `dd`, `d`, `HH`, `H`, `hh`, `h`, `mm`, `ss` và `a` (`AM`/`PM`); chữ trong
+dấu nháy đơn được giữ nguyên. Ngày không hợp lệ cho `Invalid Date`. Ném
+`TypeError` khi `value` không phải `Date` hay số, hoặc `pattern` không phải
+chuỗi, và `RangeError` với độ lệch không phải số nguyên từ -1440 tới 1440 hoặc
+ngày nằm ngoài năm 1 tới 9999 theo độ lệch đó. Runtime trước dùng độ lệch lịch
+sử của Việt Nam, khác với trước năm 1976.
+
+### `compareVietnamese(a, b)` và `sortVietnamese(items, key?)`
+
+`compareVietnamese` trả về số âm, 0 hoặc số dương theo thứ tự mà
+`a.localeCompare(b, "vi")` cho trên runtime trước với chữ cái tiếng Việt, tiếng
+Anh và chữ số: theo bảng chữ cái tiếng Việt (`a ă â b c d đ e ê ... o ô ơ ... u
+ư ...`), rồi theo dấu thanh (không dấu, huyền, hỏi, ngã, sắc, nặng), rồi chữ
+thường trước chữ hoa. Chuỗi viết bằng dấu tổ hợp và cùng chuỗi viết bằng chữ
+dựng sẵn được coi là bằng nhau. `sortVietnamese` trả về bản sao đã sắp xếp của
+`items`, so theo `key(item)` (mặc định `String`).
+
+Chữ số được so từng chữ số một (`"10"` đứng trước `"9"`); dấu cách, dấu câu và
+ký hiệu đứng trước chữ số và chữ cái; các chữ khác (`ß`, `Æ`, chữ Hy Lạp,
+Kirin...) đứng sau `z`, trừ `Ð`, `Ø`, `ı` và `ł` được xếp như `D`, `O`, `I` và
+`L`. Không có tùy chọn so theo số.
+
+```typescript
+import { compareVietnamese, formatDate, formatNumber, formatVnd, sortVietnamese } from "@cogover/sdk";
+
+formatNumber(1234567.891);                                 // "1.234.567,891"
+formatNumber(1234.5, "en", 2, 2);                          // "1,234.50"
+formatVnd(1234567);                                        // "1.234.567 ₫"
+formatDate(Date.UTC(2026, 4, 29, 7, 5, 9), "dd/MM/yyyy HH:mm"); // "29/05/2026 14:05"
+sortVietnamese(["Bình", "An", "Ân", "Đức", "Dũng"]);       // ["An", "Ân", "Bình", "Dũng", "Đức"]
+names.sort(compareVietnamese);
+```
+
 ## Schema API
 
 `SchemaApi<Schema>.object(slug)` đọc metadata Object và trả:

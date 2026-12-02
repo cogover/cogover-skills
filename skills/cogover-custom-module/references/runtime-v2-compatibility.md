@@ -1,12 +1,12 @@
 # Tương thích Runtime V2
 
-Snapshot hướng dẫn "Tương thích Runtime V2" và mục [Hồ sơ nạp](custom-backend-module-api-reference.md#hồ-sơ-nạp) của Backend API Reference ngày `2026-12-02`, sắp xếp lại cho agent. Đọc khi viết, review, publish hoặc chuyển đổi code Custom Backend Module, và khi kết quả publish có cảnh báo mã bắt đầu bằng `RUNTIME_V2_`. Chỉ áp dụng cho code backend; code frontend chạy trong trình duyệt (custom component, Federation Page, single page app, Layout Rule Script) không bị ảnh hưởng.
+Snapshot hướng dẫn "Tương thích Runtime V2", mục [Hồ sơ nạp](custom-backend-module-api-reference.md#hồ-sơ-nạp) của Backend API Reference, mục [Định dạng và sắp xếp](cogover-sdk-api-reference.md#định-dạng-và-sắp-xếp) của SDK API reference (`@cogover/sdk` `0.19.0`) và `cogover-dev run --runtime-v2` (Dev CLI `0.23.0`) ngày `2026-12-02`, sắp xếp lại cho agent. Đọc khi viết, review, publish hoặc chuyển đổi code Custom Backend Module, và khi kết quả publish có cảnh báo mã bắt đầu bằng `RUNTIME_V2_`. Chỉ áp dụng cho code backend; code frontend chạy trong trình duyệt (custom component, Federation Page, single page app, Layout Rule Script) không bị ảnh hưởng.
 
 ## 1. Bối cảnh
 
 - Runtime V2 là runtime mới chạy code Custom Backend Module. Mọi Project sẽ chuyển sang Runtime V2. Nó chạy đúng module đã biên dịch như trước: route, record trigger, background job, Custom Module Action, dịch vụ của `@cogover/sdk`, phân quyền và ngân sách mỗi lượt gọi đều hoạt động như hiện nay. Một vài hành vi JavaScript khác trước (mục 2).
 - Viết mọi code backend để chạy đúng trên Runtime V2. Các quy tắc trong tài liệu này đúng trên cả Runtime V2 lẫn runtime trước đây, nên áp dụng ngay, không phụ thuộc Workspace đang chạy runtime nào.
-- Không cần SDK hay Dev CLI mới: `cogover-dev publish` in cảnh báo với phiên bản CLI đang dùng. Version đã sửa phải được publish và activate như thường lệ; Cogover không tự sửa version đã activate.
+- Không bắt buộc SDK hay Dev CLI mới: `cogover-dev publish` in cảnh báo với phiên bản CLI đang dùng. `@cogover/sdk` `0.19.0` cho import các hàm định dạng và sắp xếp (mục 3, 4) thay vì chép; `@cogover/dev-cli` `0.23.0` liệt kê các chỗ của từng cảnh báo và có thêm `cogover-dev run --runtime-v2` (mục 11). Version đã sửa phải được publish và activate như thường lệ; Cogover không tự sửa version đã activate.
 - Version mà code lúc nạp ném lỗi hoặc vượt giới hạn trên Runtime V2 (ví dụ `new Intl.NumberFormat(...)` ở top-level của một file): publish vẫn thành công, version tiếp tục chạy trên runtime trước nên các lượt gọi vẫn hoạt động, và load profile có cảnh báo `RUNTIME_V2_INIT_FAILED` với `message` kết thúc bằng lỗi. Sửa rồi publish lại.
 
 Những gì không đổi:
@@ -22,8 +22,8 @@ Những gì không đổi:
 
 | Khác biệt | Cảnh báo lúc publish | Phải làm | Mục |
 |---|---|---|---|
-| Không có đối tượng `Intl` | `RUNTIME_V2_INTL` | Định dạng và sắp xếp bằng `format.ts`, `compare.ts` | 3, 4 |
-| `toLocaleString`, `toLocaleDateString`, `toLocaleTimeString`, `localeCompare` bỏ qua locale và tùy chọn | `RUNTIME_V2_LOCALE_METHOD` | Dùng `format.ts`, `compare.ts` | 3, 4 |
+| Không có đối tượng `Intl` | `RUNTIME_V2_INTL` | Định dạng và sắp xếp bằng hàm của SDK hoặc bản chép (mục 3) | 3, 4 |
+| `toLocaleString`, `toLocaleDateString`, `toLocaleTimeString`, `localeCompare` bỏ qua locale và tùy chọn | `RUNTIME_V2_LOCALE_METHOD` | Dùng hàm của SDK hoặc bản chép (mục 3) | 3, 4 |
 | Code chạy lúc nạp module chỉ chạy một lần | `RUNTIME_V2_TOP_LEVEL_ONCE` | Tính giá trị phụ thuộc thời gian hoặc ngẫu nhiên trong handler | 5 |
 | Thông điệp lỗi của engine và `error.stack` khác | `RUNTIME_V2_ERROR_TEXT` | Kiểm tra `error.name`, lớp lỗi SDK hoặc mã lỗi của project | 8 |
 | Không có đối tượng `Atomics` | `RUNTIME_V2_ATOMICS` | Bỏ đi | 9 |
@@ -49,7 +49,34 @@ Runtime V2 không có `Intl`, và các phương thức locale định dạng nh�
 
 `date` là 14:05:09 ngày 29/5/2026 theo GMT+7. Code dùng `Intl` ném `ReferenceError` khi chạy tới: trong handler thì request đó lỗi; lúc nạp module thì module không khởi động được trên Runtime V2 (`RUNTIME_V2_INIT_FAILED`).
 
-Quy tắc: không dùng `Intl`, `toLocaleString`, `toLocaleDateString`, `toLocaleTimeString` trong code backend. Chép nguyên văn file dưới vào Project thành `src/lib/format.ts` (không sửa logic; chỉ chỉnh đường dẫn import ở nơi dùng theo quy ước của project). File không cần `Intl` và cho cùng chuỗi kết quả trên Runtime V2, trên runtime trước và trên Node.js:
+Quy tắc: không dùng `Intl`, `toLocaleString`, `toLocaleDateString`, `toLocaleTimeString` trong code backend. Dùng `formatNumber`, `formatVnd`, `formatUsd`, `formatDate` (cùng hằng số `VIETNAM_OFFSET_MINUTES`, kiểu `NumberLocale`) và `compareVietnamese`, `sortVietnamese` (mục 4). Đây là hàm thuần: không gọi dịch vụ nào của Cogover, không tính vào ngân sách nào, dùng được ở mọi nơi kể cả lúc module đang nạp, và cho cùng chuỗi kết quả trên Runtime V2, trên runtime trước và trên Node.js.
+
+### Import từ SDK hay chép file
+
+| Điều kiện | Cách dùng |
+|---|---|
+| `npm ls @cogover/sdk` từ `0.19.0` | **Mặc định:** import từ `@cogover/sdk` |
+| Project giữ `@cogover/sdk` dưới `0.19.0` | Chép nguyên văn `src/lib/format.ts` và `src/lib/compare.ts` bên dưới |
+| Publish code import các hàm này thất bại vì Workspace chưa hỗ trợ SDK `0.19.0` | Chuyển sang bản chép (cách làm ngay dưới bảng) |
+
+- Workspace build version bằng `@cogover/sdk` của chính nó, như với `router.route()` ([Giữ module nạp nhanh, mục 2](keep-module-fast-to-load.md#2-điều-kiện-phiên-bản-và-môi-trường)): code import các hàm này chỉ publish được trên Workspace mà Cogover đã hỗ trợ `@cogover/sdk` `0.19.0`. Trên Workspace chưa hỗ trợ, typecheck và chạy local vẫn đạt nhưng publish thất bại với lỗi biên dịch nêu tên hàm: version `FAILED` với `buildErrorCode` `TYPESCRIPT_COMPILE_FAILED`, CLI báo `PUBLISH_BUILD_FAILED` kèm `TYPESCRIPT_COMPILE_FAILED: No matching export in "cogover-sdk:@cogover/sdk" for import "formatVnd"` (tên hàm theo import đầu tiên không có). Version đang active không đổi.
+- Gặp lỗi đó: chép `format.ts`/`compare.ts` nguyên văn vào `src/lib/`, chỉ đổi các dòng import sang file của project (tên hàm, tham số và kết quả giống hệt bản trong SDK), chạy lại typecheck và test, publish lại (xác nhận như mọi lần publish), rồi báo người dùng: Workspace chưa hỗ trợ import các hàm định dạng từ SDK nên module dùng bản chép trong project, hành vi như nhau. Không cần đổi lại khi Workspace hỗ trợ về sau.
+- Mỗi project chỉ dùng một nguồn (SDK hoặc bản chép) cho các hàm này.
+
+Import từ SDK:
+
+```typescript
+import { compareVietnamese, formatDate, formatNumber, formatVnd, sortVietnamese } from "@cogover/sdk";
+
+formatNumber(1234567.891);                                 // "1.234.567,891"
+formatNumber(1234.5, "en", 2, 2);                          // "1,234.50"
+formatVnd(1234567);                                        // "1.234.567 ₫"
+formatDate(Date.UTC(2026, 4, 29, 7, 5, 9), "dd/MM/yyyy HH:mm"); // "29/05/2026 14:05"
+sortVietnamese(["Bình", "An", "Ân", "Đức", "Dũng"]);       // ["An", "Ân", "Bình", "Dũng", "Đức"]
+names.sort(compareVietnamese);
+```
+
+Bản chép: chép nguyên văn file dưới vào Project thành `src/lib/format.ts` (không sửa logic; chỉ chỉnh đường dẫn import ở nơi dùng theo quy ước của project):
 
 ```typescript
 // src/lib/format.ts
@@ -191,7 +218,7 @@ export function formatDate(value: Date | number, pattern = "dd/MM/yyyy", offsetM
 }
 ```
 
-Thay từng lời gọi:
+Thay từng lời gọi (với bản chép; import từ SDK thì chỉ khác dòng import):
 
 ```typescript
 import { formatDate, formatNumber, formatUsd, formatVnd } from "./lib/format";
@@ -207,7 +234,7 @@ formatDate(Date.UTC(2026, 4, 29, 7, 5, 9), "dd/MM/yyyy HH:mm");  // "29/05/2026 
 formatDate(new Date(), "HH:mm 'ngày' dd/MM/yyyy");               // ví dụ "09:30 ngày 02/12/2026"
 ```
 
-Hành vi và giới hạn (đã được đối chiếu với `toLocaleString` của runtime trước cho `vi-VN` và `en-US` với số dương và số âm, làm tròn `1.005`, `2.5`, `999.9995`, giá trị tới `1e21` và giá trị rất nhỏ):
+Hành vi và giới hạn, như nhau cho bản trong SDK và bản chép (đã được đối chiếu với `toLocaleString` của runtime trước cho `vi-VN` và `en-US` với số dương và số âm, làm tròn `1.005`, `2.5`, `999.9995`, giá trị tới `1e21` và giá trị rất nhỏ):
 
 - `formatNumber` làm tròn nửa ra xa số 0, như `toLocaleString` đã làm, trên dạng thập phân ngắn nhất của số; không dùng ký hiệu khoa học; `NaN` và vô cực cho `NaN`, `∞`, `-∞`.
 - Chỉ nhận số. `toLocaleString` và `Intl` tự đổi giá trị khác thành số mà không báo (`"1234.5"` thành `1.234,5`, `null` thành `0`, `undefined` thành `NaN`); `formatNumber`, `formatVnd` và `formatUsd` ném `TypeError` khi nhận chuỗi, `null`, `undefined` hoặc `bigint`. Tự đổi và kiểm tra giá trị trước, ví dụ `formatVnd(Number(row.amount))`. Locale khác `"vi"`/`"en"` và số chữ số thập phân không phải số nguyên từ 0 đến 20 ném `RangeError`.
@@ -226,7 +253,7 @@ Trên Runtime V2, `localeCompare` so theo mã ký tự, dù truyền locale hay 
 | `"a".localeCompare("B")` | `-1` | `1` |
 | `"a10".localeCompare("a2", undefined, { numeric: true })` | `1` | `-1` |
 
-Quy tắc: không dùng `localeCompare` (kể cả trong `sort`) cho chuỗi hiển thị cho người dùng. Chép nguyên văn file dưới thành `src/lib/compare.ts`:
+Quy tắc: không dùng `localeCompare` (kể cả trong `sort`) cho chuỗi hiển thị cho người dùng. Import `compareVietnamese` và `sortVietnamese` từ `@cogover/sdk` theo cùng điều kiện ở mục 3; bản chép là file dưới, chép nguyên văn thành `src/lib/compare.ts`:
 
 ```typescript
 // src/lib/compare.ts
@@ -298,7 +325,7 @@ export function sortVietnamese<T>(items: readonly T[], key: (item: T) => string 
 }
 ```
 
-Sắp xếp bằng nó:
+Sắp xếp bằng nó (với bản chép; import từ SDK thì chỉ khác dòng import):
 
 ```typescript
 import { compareVietnamese, sortVietnamese } from "./lib/compare";
@@ -412,13 +439,13 @@ try {
 
 ## 10. Cảnh báo lúc publish
 
-Cảnh báo nằm trong `loadProfile.warnings` của version ([Hồ sơ nạp](custom-backend-module-api-reference.md#hồ-sơ-nạp)); `cogover-dev publish` in mọi cảnh báo kèm những chỗ đầu tiên. Năm cảnh báo `RUNTIME_V2_INTL`, `RUNTIME_V2_LOCALE_METHOD`, `RUNTIME_V2_TOP_LEVEL_ONCE`, `RUNTIME_V2_ATOMICS`, `RUNTIME_V2_ERROR_TEXT` đến từ việc đọc mã nguồn lúc publish, ở mọi Workspace, kể cả Workspace chưa dùng Runtime V2. Chúng chỉ là lời khuyên: báo những gì thấy trong file của project (không trong `@cogover/sdk`), có thể bỏ sót (giá trị đi qua biến khác) và không bao giờ làm publish thất bại. Mỗi cảnh báo có `count` (số chỗ tìm thấy), `findings` (tối đa 20 chỗ: `file`, `line`, `construct`, và `via` với `RUNTIME_V2_TOP_LEVEL_ONCE` nằm trong hàm), `message` nêu 8 chỗ đầu dạng `file:dòng cú pháp`.
+Cảnh báo nằm trong `loadProfile.warnings` của version ([Hồ sơ nạp](custom-backend-module-api-reference.md#hồ-sơ-nạp)); `cogover-dev publish` in mọi cảnh báo kèm những chỗ đầu tiên; từ Dev CLI `0.23.0`, dưới mỗi cảnh báo `RUNTIME_V2_*` CLI in các chỗ Workspace tìm thấy (tối đa 20, dạng `file:line construct`, kèm `via` cho lời gọi lúc module nạp), số chỗ còn lại và một dòng gợi ý đọc hướng dẫn tương thích Runtime V2; `--json` trả `loadProfile` với `count` và `findings` của từng cảnh báo khi Workspace gửi chúng. Năm cảnh báo `RUNTIME_V2_INTL`, `RUNTIME_V2_LOCALE_METHOD`, `RUNTIME_V2_TOP_LEVEL_ONCE`, `RUNTIME_V2_ATOMICS`, `RUNTIME_V2_ERROR_TEXT` đến từ việc đọc mã nguồn lúc publish, ở mọi Workspace, kể cả Workspace chưa dùng Runtime V2. Chúng chỉ là lời khuyên: báo những gì thấy trong file của project (không trong `@cogover/sdk`), có thể bỏ sót (giá trị đi qua biến khác) và không bao giờ làm publish thất bại. Mỗi cảnh báo có `count` (số chỗ tìm thấy), `findings` (tối đa 20 chỗ: `file`, `line`, `construct`, và `via` với `RUNTIME_V2_TOP_LEVEL_ONCE` nằm trong hàm), `message` nêu 8 chỗ đầu dạng `file:dòng cú pháp`.
 
 | Mã | Ý nghĩa | Agent làm gì |
 |---|---|---|
 | `RUNTIME_V2_INIT_FAILED` | Không khởi tạo được module đầy đủ trên Runtime V2, runtime mà Workspace đang dùng: code top-level ném lỗi hoặc vượt giới hạn khi nạp; version vẫn chạy trên runtime trước | **Chặn bàn giao.** Đọc lỗi cuối `message`, sửa code lúc nạp (thường là `Intl` ở top-level), publish lại |
-| `RUNTIME_V2_INTL` | Code dùng `Intl`; trên Runtime V2 ném `ReferenceError` khi chạy tới | Thay bằng `format.ts`/`compare.ts` (mục 3, 4) |
-| `RUNTIME_V2_LOCALE_METHOD` | Gọi `toLocaleString`, `toLocaleDateString`, `toLocaleTimeString` hoặc `localeCompare`; trên Runtime V2 bỏ qua locale và tùy chọn | Thay bằng `format.ts`/`compare.ts`. Bộ phân tích không biết phương thức thuộc đối tượng nào: phương thức cùng tên do project viết cũng bị báo, kiểm từng chỗ |
+| `RUNTIME_V2_INTL` | Code dùng `Intl`; trên Runtime V2 ném `ReferenceError` khi chạy tới | Thay bằng hàm của SDK hoặc bản chép (mục 3, 4) |
+| `RUNTIME_V2_LOCALE_METHOD` | Gọi `toLocaleString`, `toLocaleDateString`, `toLocaleTimeString` hoặc `localeCompare`; trên Runtime V2 bỏ qua locale và tùy chọn | Thay bằng hàm của SDK hoặc bản chép (mục 3, 4). Bộ phân tích không biết phương thức thuộc đối tượng nào: phương thức cùng tên do project viết cũng bị báo, kiểm từng chỗ |
 | `RUNTIME_V2_TOP_LEVEL_ONCE` | Code lúc nạp đọc đồng hồ, gọi `Math.random()` hoặc ghi console | Chuyển vào handler (mục 5) |
 | `RUNTIME_V2_ATOMICS` | Code dùng `Atomics` | Bỏ đi |
 | `RUNTIME_V2_ERROR_TEXT` | Code đọc `error.stack` hoặc so `message` với thông điệp engine | Kiểm tra `instanceof`, `error.name`, lớp lỗi SDK hoặc mã lỗi (mục 8) |
@@ -428,37 +455,40 @@ Mọi cảnh báo `RUNTIME_V2_*` là việc phải sửa trước khi bàn giao.
 
 ## 11. Kiểm thử
 
-`cogover-dev run` chạy code ở máy local bằng Node.js, vốn có `Intl` và định dạng theo locale: chạy local và unit test thông thường **không** lộ ra các khác biệt này.
+`cogover-dev run` chạy code ở máy local bằng Node.js, vốn có `Intl` và định dạng theo locale: chạy local thông thường (không có `--runtime-v2`) và unit test thông thường **không** lộ ra các khác biệt này.
 
-1. Publish rồi đọc cảnh báo: output `cogover-dev publish`, hoặc `loadProfile.warnings` của version (tối đa 20 chỗ mỗi cảnh báo trong `findings`).
-2. Trong unit test (file ngoài `src/`), cho các chỗ dùng `Intl` trực tiếp lỗi như trên Runtime V2 bằng cách xoá nó trước khi import code cần test:
+1. Chạy local bằng `--runtime-v2` (Dev CLI từ `0.23.0`), ví dụ `COGOVER_LOCAL_PORT=<PORT> cogover-dev run --profile <PROFILE> --allow-writes=false --runtime-v2 -- npm run dev`, rồi gọi các route có số, tiền, ngày giờ, danh sách sắp xếp. Process của ứng dụng khi đó trả lời như Runtime V2 ở các khác biệt đã nêu: không có `Intl`; `toLocaleString`, `toLocaleDateString`, `toLocaleTimeString`, `localeCompare`, `toLocaleUpperCase`, `toLocaleLowerCase` bỏ qua locale và tùy chọn (`(1234567.891).toLocaleString("vi-VN")` cho `1234567.891`, ngày dạng `MM/DD/YYYY, hh:mm:ss AM`, chuỗi so từng ký tự); giờ địa phương GMT+7 không giờ mùa hè hay độ lệch lịch sử (`TZ` của ứng dụng thành `Etc/GMT-7`), `Date.prototype.toString()` kết thúc bằng `GMT+0700` không có tên múi giờ. Chỉ process ứng dụng thay đổi; npm, tsx, nodemon giữ Node.js như cũ. Không tái hiện: nội dung thông điệp lỗi và `error.stack`, giới hạn bộ nhớ và thời gian, việc không có `Atomics` (vẫn có ở local; cảnh báo `RUNTIME_V2_ATOMICS` nêu mọi chỗ dùng), và việc top-level chỉ chạy một lần mỗi version: ứng dụng local nạp mỗi module một lần mỗi process nên giá trị top-level cũng chỉ tính một lần, nhưng khác trên Cogover, biến mà một request đổi vẫn còn đổi ở request sau. Không có `--runtime-v2` thì `run` chạy như trước. `--runtime-v2` không thay việc đọc cảnh báo lúc publish (bước 2) và gọi version trên Workspace (bước 5).
+2. Publish rồi đọc cảnh báo: output `cogover-dev publish`, hoặc `loadProfile.warnings` của version (tối đa 20 chỗ mỗi cảnh báo trong `findings`).
+3. Trong unit test (file ngoài `src/`), cho các chỗ dùng `Intl` trực tiếp lỗi như trên Runtime V2 bằng cách xoá nó trước khi import code cần test:
 
    ```typescript
    delete (globalThis as { Intl?: unknown }).Intl;
    const { formatTotal } = await import("../src/lib/report");
    ```
 
-   Sau bước này Node.js vẫn định dạng `toLocaleString` theo locale, nên với các lời gọi đó dựa vào cảnh báo lúc publish.
-3. Test hàm định dạng và sắp xếp bằng chuỗi kết quả chính xác, như ví dụ ở mục 3 và 4: so nguyên chuỗi (`"1.234.567 ₫"`, `"29/05/2026 14:05"`, thứ tự `["An", "Ân", "Bình", "Dũng", "Đức"]`), không so bằng `toLocaleString` của Node.js hay biểu thức chính quy lỏng. Thêm ca biên: số âm, `-0`, làm tròn `2.5`, `1.005`, chuỗi/`null` truyền vào (`TypeError`), locale sai (`RangeError`).
-4. Khi Workspace đã chạy Runtime V2, gọi version mới bằng [preview chính xác một version](custom-backend-module-api-reference.md#preview-chính-xác-một-version) trước khi activate, rồi gọi production sau khi activate; đối chiếu chuỗi định dạng và thứ tự sắp xếp trong response với kỳ vọng.
+   Sau bước này Node.js vẫn định dạng `toLocaleString` theo locale, nên với các lời gọi đó dựa vào bước 1 hoặc cảnh báo lúc publish.
+4. Test hàm định dạng và sắp xếp bằng chuỗi kết quả chính xác, như ví dụ ở mục 3 và 4: so nguyên chuỗi (`"1.234.567 ₫"`, `"29/05/2026 14:05"`, thứ tự `["An", "Ân", "Bình", "Dũng", "Đức"]`), không so bằng `toLocaleString` của Node.js hay biểu thức chính quy lỏng. Thêm ca biên: số âm, `-0`, làm tròn `2.5`, `1.005`, chuỗi/`null` truyền vào (`TypeError`), locale sai (`RangeError`).
+5. Khi Workspace đã chạy Runtime V2, gọi version mới bằng [preview chính xác một version](custom-backend-module-api-reference.md#preview-chính-xác-một-version) trước khi activate, rồi gọi production sau khi activate; đối chiếu chuỗi định dạng và thứ tự sắp xếp trong response với kỳ vọng.
 
 ## 12. Chuyển đổi project có sẵn
 
 1. Tìm chỗ cần sửa: đọc cảnh báo `RUNTIME_V2_*` của version gần nhất (load profile của version đã publish, hoặc publish commit hiện tại theo bước 9 của skill: publish cần người dùng xác nhận, chưa cần activate), và tự rà vì cảnh báo có thể bỏ sót, ví dụ `grep -rnE "\bIntl\b|toLocale(Date|Time)?String|localeCompare|\bAtomics\b|\.stack\b" src/`, cùng mọi câu lệnh top-level gọi `Date.now()`, `new Date()`, `Date()`, `Math.random()`, `console`.
-2. Chép `format.ts` và `compare.ts` (mục 3, 4); thay từng lời gọi `Intl`/`toLocale*`/`localeCompare`; chuyển đổi chuỗi, `null` trước khi gọi hàm định dạng.
+2. Import các hàm định dạng, sắp xếp từ `@cogover/sdk` (từ `0.19.0`) hoặc chép `format.ts`/`compare.ts` theo bảng ở mục 3; thay từng lời gọi `Intl`/`toLocale*`/`localeCompare`; chuyển đổi chuỗi, `null` trước khi gọi hàm định dạng.
 3. Chuyển giá trị theo request (thời điểm, ID, ngẫu nhiên, ngày hôm nay) và `console` từ top-level vào handler; dữ liệu cần giữ giữa các request dùng `state.namespace(...)`.
 4. Thay so khớp `error.message`/`error.stack` bằng `instanceof`, `error.name`, lớp lỗi SDK; bỏ `Atomics`; giới hạn vòng lặp; chia nhỏ xử lý văn bản lớn; đệ quy sâu đổi sang vòng lặp.
-5. Unit test theo mục 11 với chuỗi kết quả chính xác; chạy typecheck, `npm test` và coverage.
+5. Unit test theo mục 11 với chuỗi kết quả chính xác; chạy typecheck, `npm test` và coverage; chạy luồng chính local bằng `cogover-dev run --runtime-v2` (Dev CLI từ `0.23.0`).
+   Publish thất bại vì import hàm định dạng từ SDK (mục 3) thì chuyển sang bản chép rồi publish lại.
 6. Publish lại (xác nhận theo bước 9 của skill); kết quả publish không còn cảnh báo `RUNTIME_V2_*`, hoặc mỗi cảnh báo còn lại có lý do theo mục 10; không có `RUNTIME_V2_INIT_FAILED`.
 7. Activate theo xác nhận, chạy lại tiêu chí nghiệm thu của module (Review backend, E2E) trên version đó, gồm các ca có số, tiền, ngày giờ và danh sách sắp xếp.
 
 ## 13. Checklist trước khi publish và bàn giao
 
 - [ ] Kết quả publish không còn cảnh báo mã bắt đầu bằng `RUNTIME_V2_`, hoặc từng chỗ còn lại đã được kiểm và ghi lý do; không có `RUNTIME_V2_INIT_FAILED`.
-- [ ] Số, tiền và ngày giờ định dạng bằng hàm của Project (`format.ts`), không bằng `Intl` hay `toLocale*`.
+- [ ] Số, tiền và ngày giờ định dạng bằng hàm của `@cogover/sdk` (từ `0.19.0`) hoặc bản chép `format.ts`, không bằng `Intl` hay `toLocale*`.
 - [ ] Danh sách hiển thị cho người dùng sắp xếp bằng `compareVietnamese` hoặc hàm so sánh của project, không bằng `localeCompare`.
 - [ ] Không tính giá trị phụ thuộc thời gian hoặc ngẫu nhiên, không `console` ở top-level của file.
 - [ ] Không có code đọc `error.stack` hoặc so khớp thông điệp lỗi của engine.
 - [ ] Mọi vòng lặp có giới hạn; văn bản lớn xử lý theo từng phần; không dựa vào độ sâu đệ quy.
+- [ ] Luồng có định dạng, sắp xếp đã chạy local bằng `cogover-dev run --runtime-v2` (Dev CLI từ `0.23.0`).
 - [ ] Unit test của hàm định dạng, sắp xếp so đúng chuỗi kết quả, kể cả dấu cách không ngắt dòng trước `₫`.
-- [ ] Bàn giao nêu: kết quả publish không có cảnh báo `RUNTIME_V2_*` (hoặc danh sách còn lại kèm lý do).
+- [ ] Bàn giao nêu: kết quả publish không có cảnh báo `RUNTIME_V2_*` (hoặc danh sách còn lại kèm lý do); hàm định dạng, sắp xếp import từ SDK hay dùng bản chép, và lý do khi dùng bản chép.

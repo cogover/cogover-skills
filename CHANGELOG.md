@@ -1,5 +1,17 @@
 # Changelog
 
+## 4.42.0 - 2026-12-02
+
+Custom Backend Module: hàm định dạng và sắp xếp import từ `@cogover/sdk` 0.19.0, chạy local như Runtime V2 bằng `cogover-dev run --runtime-v2` (Dev CLI 0.23.0).
+
+- `cogover-custom-module` 1.28.0:
+  - `references/runtime-v2-compatibility.md`: mục "Import từ SDK hay chép file": import `formatNumber`, `formatVnd`, `formatUsd`, `formatDate`, `VIETNAM_OFFSET_MINUTES`, `NumberLocale`, `compareVietnamese`, `sortVietnamese` từ `@cogover/sdk` khi project dùng SDK từ 0.19.0; bản chép `src/lib/format.ts`/`compare.ts` (giữ nguyên văn) cho project giữ SDK cũ hoặc khi publish thất bại vì Workspace chưa hỗ trợ SDK 0.19.0 (`PUBLISH_BUILD_FAILED` kèm `TYPESCRIPT_COMPILE_FAILED` nêu tên hàm), kèm cách chuyển và báo người dùng; kiểm thử bằng `cogover-dev run --runtime-v2` (khác biệt được tái hiện và không được tái hiện); CLI 0.23.0 in `count` và tối đa 20 chỗ của mỗi cảnh báo `RUNTIME_V2_*`; các bước chuyển đổi và checklist cập nhật.
+  - `SKILL.md`: dòng tài liệu, dòng capability định dạng/sắp xếp, mô tả, mốc phiên bản SDK 0.19.0 và Dev CLI 0.23.0, sample `28-formatting`, quy tắc bước 8 chọn import hay bản chép và xử lý lỗi biên dịch, chạy local bằng `--runtime-v2`, ghi chú snapshot.
+  - `references/cogover-sdk-usage-guide.md`: mục Định dạng số, tiền và ngày giờ; các câu Runtime V2 ở mục Giữ module nạp nhanh khớp tài liệu SDK 0.19.0 đã phát hành.
+  - `references/cogover-sdk-api-reference.md`: mục Định dạng và sắp xếp (SDK 0.19.0).
+  - `references/cli-session-and-delivery.md`: `run --runtime-v2`, cách CLI 0.23.0 in cảnh báo `RUNTIME_V2_*` (`count`, `findings` trong `--json`), mốc phiên bản CLI.
+  - `references/keep-module-fast-to-load.md`, `references/backend-review-and-testing.md`: hàm định dạng của SDK hoặc bản chép; `run --runtime-v2` không tái hiện mọi khác biệt.
+
 ## 4.41.0 - 2026-12-02
 
 Custom Backend Module viết để chạy đúng trên Runtime V2: hàm định dạng và sắp xếp không dùng `Intl`, giá trị theo request tính trong handler, đọc và xử lý cảnh báo `RUNTIME_V2_*` lúc publish.
