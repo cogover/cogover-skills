@@ -4267,6 +4267,71 @@ sortVietnamese(["Bình", "An", "Ân", "Đức", "Dũng"]);       // ["An", "Ân"
 names.sort(compareVietnamese);
 ```
 
+## Múi giờ
+
+Các hàm này dùng được với mọi múi giờ IANA (ví dụ `Asia/Kolkata` hay `America/New_York`) mà không cần `Intl`: SDK
+mang sẵn quy tắc múi giờ, nên mọi runtime cho cùng kết quả với cùng phiên bản SDK. Các hàm có từ 0.20.0, với cùng điều
+kiện publish như trên cho SDK 0.20.0.
+
+```typescript
+const TIME_ZONE_DATA_VERSION: string; // "2026e": bản phát hành của cơ sở dữ liệu múi giờ IANA mà các hàm dùng
+
+type ZonedDisambiguation = "compatible" | "earlier" | "later" | "reject";
+interface ZonedPartsInput {
+  year: number; month: number; day: number; hour?: number; minute?: number; second?: number; millisecond?: number;
+}
+interface ZonedParts {
+  year: number; month: number; day: number; hour: number; minute: number; second: number; millisecond: number;
+  weekday: number;       // 0 (Chủ nhật) tới 6 (thứ Bảy)
+  offsetMinutes: number; // độ lệch so với UTC tại thời điểm đó, tính bằng phút về phía đông
+}
+interface ZonedResolution { kind: "unique" | "gap" | "overlap"; earlier: number; later: number }
+interface FromZonedPartsOptions { disambiguation?: ZonedDisambiguation }
+
+function isSupportedTimeZone(timeZone: unknown): timeZone is string;
+function supportedTimeZones(): string[];
+function timeZoneOffsetMinutes(value: Date | number, timeZone: string): number;
+function toZonedParts(value: Date | number, timeZone: string): ZonedParts;
+function resolveZonedParts(parts: ZonedPartsInput, timeZone: string): ZonedResolution;
+function fromZonedParts(parts: ZonedPartsInput, timeZone: string, options?: FromZonedPartsOptions): number;
+function formatInTimeZone(value: Date | number, timeZone: string, pattern?: string): string;
+```
+
+`timeZone` là tên zone hoặc link của cơ sở dữ liệu múi giờ, không phân biệt hoa thường (`Asia/Ho_Chi_Minh`,
+`asia/saigon`, `US/Eastern`, `UTC`, `Etc/GMT-7`), hoặc độ lệch cố định `+HH:MM`, `+HHMM` hay `+HH` (dấu `+` hoặc `-`,
+tối đa `±23:59`). Múi giờ không biết ném `RangeError` với thông điệp `Unknown time zone: <tên>`; `isSupportedTimeZone`
+cho biết một giá trị có được chấp nhận không, còn `supportedTimeZones` liệt kê mọi tên zone và link, đã sắp xếp. Các
+tên mà cơ sở dữ liệu múi giờ đã bỏ (ví dụ `US/Pacific-New` hay `SystemV/EST5`) không được chấp nhận.
+
+Quy tắc bao trùm mọi thời điểm mà `Date` biểu diễn được: trước khi có giờ chuẩn, zone dùng giờ địa phương trung bình,
+độ lệch có thể lẻ phần của phút; sau lần đổi cuối cùng có trong cơ sở dữ liệu, quy tắc hiện hành lặp lại mỗi năm. Bản
+thân cơ sở dữ liệu múi giờ đáng tin cậy từ năm 1970. Giá trị không phải `Date` hay số ném `TypeError`; ngày không hợp
+lệ ném `RangeError`, trừ `formatInTimeZone` trả về `Invalid Date` như `formatDate`.
+
+- `timeZoneOffsetMinutes(value, timeZone)`: độ lệch so với UTC của zone tại thời điểm đó, tính bằng phút về phía đông.
+- `toZonedParts(value, timeZone)`: giờ đồng hồ của thời điểm đó trong zone, kèm thứ trong tuần và độ lệch.
+- `resolveZonedParts(parts, timeZone)`: một giờ đồng hồ ứng với thời điểm nào. `unique`: đúng một thời điểm
+  (`earlier` bằng `later`). `gap`: không có, vì đồng hồ nhảy tiến qua giờ đó; `earlier` dùng độ lệch sau lần đổi,
+  `later` dùng độ lệch trước lần đổi. `overlap`: có hai, vì đồng hồ lùi lại; `earlier` và `later` đều là thời điểm
+  thật. Ném `RangeError` khi parts ngoài phạm vi (tháng 1 tới 12, ngày của tháng đó, giờ 0 tới 23, phút và giây 0 tới
+  59, mili giây 0 tới 999).
+- `fromZonedParts(parts, timeZone, options?)`: thời điểm của một giờ đồng hồ, tính bằng mili giây từ 1970.
+  `disambiguation` quyết định khi rơi vào gap hay overlap: `compatible` (mặc định, như `Date` của JavaScript: thời
+  điểm sau trong gap, tức đẩy giờ tiến thêm đúng độ dài gap, và thời điểm trước trong overlap), `earlier`, `later`,
+  hoặc `reject` (`RangeError`).
+- `formatInTimeZone(value, timeZone, pattern?)`: thời điểm theo giờ của zone, với các token của `formatDate` (mặc
+  định `"dd/MM/yyyy"`). Như `formatDate`, giờ đồng hồ ngoài các năm 1 tới 9999 ném `RangeError`.
+
+```typescript
+import { formatInTimeZone, fromZonedParts, timeZoneOffsetMinutes, toZonedParts } from "@cogover/sdk";
+
+formatInTimeZone(Date.UTC(2026, 4, 29, 7, 5), "Asia/Kolkata", "dd/MM/yyyy HH:mm"); // "29/05/2026 12:35"
+timeZoneOffsetMinutes(Date.UTC(2026, 0, 15), "Asia/Kathmandu");                    // 345
+toZonedParts(Date.UTC(2026, 4, 29, 7, 5), "America/New_York").hour;                // 3
+fromZonedParts({ year: 2026, month: 5, day: 29 }, "Asia/Kolkata");                 // đầu ngày đó
+fromZonedParts({ year: 2026, month: 3, day: 8, hour: 2, minute: 30 }, "America/New_York"); // 03:30 EDT, giờ rơi vào gap
+```
+
 ## Schema API
 
 `SchemaApi<Schema>.object(slug)` đọc metadata Object và trả:

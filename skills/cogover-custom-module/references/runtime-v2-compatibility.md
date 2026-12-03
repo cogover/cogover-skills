@@ -1,12 +1,12 @@
 # Tương thích Runtime V2
 
-Snapshot hướng dẫn "Tương thích Runtime V2", mục [Hồ sơ nạp](custom-backend-module-api-reference.md#hồ-sơ-nạp) của Backend API Reference, mục [Định dạng và sắp xếp](cogover-sdk-api-reference.md#định-dạng-và-sắp-xếp) của SDK API reference (`@cogover/sdk` `0.19.0`) và `cogover-dev run --runtime-v2` (Dev CLI `0.23.0`) ngày `2026-12-02`, sắp xếp lại cho agent. Đọc khi viết, review, publish hoặc chuyển đổi code Custom Backend Module, và khi kết quả publish có cảnh báo mã bắt đầu bằng `RUNTIME_V2_`. Chỉ áp dụng cho code backend; code frontend chạy trong trình duyệt (custom component, Federation Page, single page app, Layout Rule Script) không bị ảnh hưởng.
+Snapshot hướng dẫn "Tương thích Runtime V2", mục [Hồ sơ nạp](custom-backend-module-api-reference.md#hồ-sơ-nạp) của Backend API Reference, mục [Định dạng và sắp xếp](cogover-sdk-api-reference.md#định-dạng-và-sắp-xếp) của SDK API reference (`@cogover/sdk` `0.19.0`, mục Múi giờ theo `0.20.0` ngày `2026-12-03`) và `cogover-dev run --runtime-v2` (Dev CLI `0.23.0`) ngày `2026-12-02`, sắp xếp lại cho agent. Đọc khi viết, review, publish hoặc chuyển đổi code Custom Backend Module, và khi kết quả publish có cảnh báo mã bắt đầu bằng `RUNTIME_V2_`. Chỉ áp dụng cho code backend; code frontend chạy trong trình duyệt (custom component, Federation Page, single page app, Layout Rule Script) không bị ảnh hưởng.
 
 ## 1. Bối cảnh
 
 - Runtime V2 là runtime mới chạy code Custom Backend Module. Mọi Project sẽ chuyển sang Runtime V2. Nó chạy đúng module đã biên dịch như trước: route, record trigger, background job, Custom Module Action, dịch vụ của `@cogover/sdk`, phân quyền và ngân sách mỗi lượt gọi đều hoạt động như hiện nay. Một vài hành vi JavaScript khác trước (mục 2).
 - Viết mọi code backend để chạy đúng trên Runtime V2. Các quy tắc trong tài liệu này đúng trên cả Runtime V2 lẫn runtime trước đây, nên áp dụng ngay, không phụ thuộc Workspace đang chạy runtime nào.
-- Không bắt buộc SDK hay Dev CLI mới: `cogover-dev publish` in cảnh báo với phiên bản CLI đang dùng. `@cogover/sdk` `0.19.0` cho import các hàm định dạng và sắp xếp (mục 3, 4) thay vì chép; `@cogover/dev-cli` `0.23.0` liệt kê các chỗ của từng cảnh báo và có thêm `cogover-dev run --runtime-v2` (mục 11). Version đã sửa phải được publish và activate như thường lệ; Cogover không tự sửa version đã activate.
+- Không bắt buộc SDK hay Dev CLI mới: `cogover-dev publish` in cảnh báo với phiên bản CLI đang dùng. `@cogover/sdk` `0.19.0` cho import các hàm định dạng và sắp xếp (mục 3, 4) thay vì chép, `0.20.0` thêm các hàm múi giờ (mục 3); `@cogover/dev-cli` `0.23.0` liệt kê các chỗ của từng cảnh báo và có thêm `cogover-dev run --runtime-v2` (mục 11). Version đã sửa phải được publish và activate như thường lệ; Cogover không tự sửa version đã activate.
 - Version mà code lúc nạp ném lỗi hoặc vượt giới hạn trên Runtime V2 (ví dụ `new Intl.NumberFormat(...)` ở top-level của một file): publish vẫn thành công, version tiếp tục chạy trên runtime trước nên các lượt gọi vẫn hoạt động, và load profile có cảnh báo `RUNTIME_V2_INIT_FAILED` với `message` kết thúc bằng lỗi. Sửa rồi publish lại.
 
 Những gì không đổi:
@@ -240,8 +240,38 @@ Hành vi và giới hạn, như nhau cho bản trong SDK và bản chép (đã �
 - Chỉ nhận số. `toLocaleString` và `Intl` tự đổi giá trị khác thành số mà không báo (`"1234.5"` thành `1.234,5`, `null` thành `0`, `undefined` thành `NaN`); `formatNumber`, `formatVnd` và `formatUsd` ném `TypeError` khi nhận chuỗi, `null`, `undefined` hoặc `bigint`. Tự đổi và kiểm tra giá trị trước, ví dụ `formatVnd(Number(row.amount))`. Locale khác `"vi"`/`"en"` và số chữ số thập phân không phải số nguyên từ 0 đến 20 ném `RangeError`.
 - Số 0 âm giữ dấu như `toLocaleString`: `formatNumber(-0)` cho `-0`; `formatVnd(-0.4)` cho `-0 ₫`, `formatUsd(-0.004)` cho `-$0.00`. Không muốn dấu thì làm tròn trước rồi cộng `0`: `formatVnd(Math.round(value) + 0)`.
 - `formatVnd` dùng dấu cách không ngắt dòng (` `) trước `₫`, như runtime trước; test so sánh với đúng ký tự đó.
-- `formatDate` dùng độ lệch cố định, mặc định GMT+7, không có giờ mùa hè; trước năm 1976 runtime trước dùng độ lệch lịch sử của Việt Nam (ví dụ GMT+8 năm 1970). Múi giờ khác thì truyền độ lệch (phút), ví dụ `formatDate(value, "dd/MM/yyyy HH:mm", 0)` cho UTC. Ngày không hợp lệ cho `Invalid Date`; giá trị không phải `Date` hay số ném `TypeError`; độ lệch không phải số nguyên từ -1440 đến 1440, hoặc ngày ngoài các năm 1 đến 9999, ném `RangeError`.
+- `formatDate` dùng độ lệch cố định, mặc định GMT+7, không có giờ mùa hè; trước năm 1976 runtime trước dùng độ lệch lịch sử của Việt Nam (ví dụ GMT+8 năm 1970). Truyền độ lệch khác (phút) cho một độ lệch cố định khác, ví dụ `formatDate(value, "dd/MM/yyyy HH:mm", 0)` cho UTC; múi giờ có giờ mùa hè hoặc từng đổi độ lệch dùng [Các múi giờ khác](#các-múi-giờ-khác). Ngày không hợp lệ cho `Invalid Date`; giá trị không phải `Date` hay số ném `TypeError`; độ lệch không phải số nguyên từ -1440 đến 1440, hoặc ngày ngoài các năm 1 đến 9999, ném `RangeError`.
 - Không hỗ trợ tên tháng, tên thứ; cần thì tự viết.
+
+### Các múi giờ khác
+
+`formatDate` chỉ biết một độ lệch cố định. Với mọi múi giờ khác, kèm giờ mùa hè và lịch sử của nó, dùng các hàm múi giờ của `@cogover/sdk` từ `0.20.0`: `formatInTimeZone`, `timeZoneOffsetMinutes`, `toZonedParts`, `fromZonedParts`, `resolveZonedParts`, `isSupportedTimeZone`, `supportedTimeZones`, `TIME_ZONE_DATA_VERSION` (chi tiết ở mục [Múi giờ](cogover-sdk-api-reference.md#múi-giờ) của SDK API reference). Các hàm tự mang quy tắc của cơ sở dữ liệu múi giờ IANA (bản `TIME_ZONE_DATA_VERSION`, 2026e), nên kết quả giống nhau trên Runtime V2, runtime trước và máy local. Hướng dẫn sản phẩm không có bản chép cho các hàm này: không tự viết bảng múi giờ.
+
+- Điều kiện publish như bảng [Import từ SDK hay chép file](#import-từ-sdk-hay-chép-file), với SDK `0.20.0`: code import chỉ publish được trên Workspace mà Cogover đã hỗ trợ SDK `0.20.0`; Workspace chưa hỗ trợ thì publish thất bại với lỗi biên dịch nêu tên hàm, ví dụ `PUBLISH_BUILD_FAILED` kèm `TYPESCRIPT_COMPILE_FAILED: No matching export in "cogover-sdk:@cogover/sdk" for import "formatInTimeZone"`. Khi đó, hoặc với project phải giữ SDK dưới `0.20.0`: không có cách thay cho múi giờ có giờ mùa hè hoặc từng đổi độ lệch; chỉ dùng được giờ GMT+7 hay một độ lệch cố định khác bằng `formatDate(value, pattern, offsetMinutes)`. Báo người dùng giới hạn đó và chờ Workspace hỗ trợ trước khi bàn giao yêu cầu theo múi giờ như vậy.
+
+Thay từng chỗ dùng `timeZone` trong `Intl` hay `toLocale*`:
+
+| Trước | Sau (`@cogover/sdk` 0.20.0) |
+|---|---|
+| `date.toLocaleString("vi-VN", { timeZone: zone })` | `formatInTimeZone(date, zone, "HH:mm:ss d/M/yyyy")` |
+| `date.toLocaleString("en-US", { timeZone: zone })` | `formatInTimeZone(date, zone, "M/d/yyyy, h:mm:ss a")` |
+| `new Intl.DateTimeFormat("en-GB", { timeZone: zone, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(date)` | `formatInTimeZone(date, zone, "dd/MM, HH:mm")` |
+| `formatToParts` của một formatter có `timeZone` | `toZonedParts(date, zone)` (các con số: năm, tháng, ngày, giờ, ..., thứ) |
+| độ lệch tính từ `formatToParts` | `timeZoneOffsetMinutes(date, zone)` |
+| đổi giờ đồng hồ trong một zone ra thời điểm bằng cách thử dần | `fromZonedParts({ year, month, day, hour, minute }, zone)` |
+| `try { new Intl.DateTimeFormat("en", { timeZone: zone }) } catch { ... }` để kiểm tra zone | `isSupportedTimeZone(zone)` |
+| `Intl.supportedValuesOf("timeZone")` | `supportedTimeZones()` |
+
+```typescript
+import { formatInTimeZone, fromZonedParts, isSupportedTimeZone, toZonedParts } from "@cogover/sdk";
+
+const zone = isSupportedTimeZone(branch.timeZone) ? branch.timeZone : "Asia/Ho_Chi_Minh";
+formatInTimeZone(Date.UTC(2026, 4, 29, 7, 5), "Asia/Kolkata", "dd/MM/yyyy HH:mm");  // "29/05/2026 12:35"
+toZonedParts(Date.UTC(2026, 4, 29, 7, 5), "America/New_York");  // { year: 2026, month: 5, day: 29, hour: 3, ..., weekday: 5, offsetMinutes: -240 }
+const dayStart = fromZonedParts({ year: 2026, month: 5, day: 29 }, zone);
+```
+
+Giờ đồng hồ không tồn tại (đồng hồ nhảy tiến) hoặc có hai lần (đồng hồ lùi lại) cho thời điểm sau trong trường hợp đầu và thời điểm trước trong trường hợp sau, như `Date` của JavaScript; truyền `{ disambiguation: "earlier" | "later" | "reject" }` để chọn, hoặc gọi `resolveZonedParts` để xem cả hai thời điểm. Tên zone không phân biệt hoa thường, link như `Asia/Saigon` và độ lệch như `+05:30` đều được nhận. Các tên mà cơ sở dữ liệu múi giờ đã bỏ (`US/Pacific-New`, `SystemV/...`), dù `Intl` có thể vẫn nhận, bị từ chối bằng `RangeError`: tự đổi chúng sang một zone hiện hành. Múi giờ không biết ném `RangeError` (`Unknown time zone: <tên>`); giá trị lấy từ dữ liệu hay input thì kiểm bằng `isSupportedTimeZone` trước.
 
 ## 4. So sánh và sắp xếp chuỗi
 
@@ -380,6 +410,8 @@ Ngày giờ hoạt động như trước, với hai khác biệt nhỏ:
 - `date.toString()` kết thúc bằng `GMT+0700` thay vì `GMT+0700 (ICT)`. Chuỗi mà code sẽ đọc lại dùng `toISOString()` hoặc `formatDate`.
 - Trước năm 1976, runtime trước dùng độ lệch lịch sử của Việt Nam (ví dụ GMT+8 năm 1970); Runtime V2 luôn dùng GMT+7. `new Date(0).getHours()` trước là `8`, nay là `7`.
 
+Giờ địa phương của các phương thức `Date` (`getHours()`, `getDate()`, ...) là GMT+7 trên cả hai runtime. Lấy giờ ở múi giờ khác bằng các hàm ở [Các múi giờ khác](#các-múi-giờ-khác) thay cho `Intl` hay `toLocaleString` với `timeZone`.
+
 ## 7. Vòng lặp, trigger chạy lâu và bộ nhớ
 
 - Không còn giới hạn số câu lệnh. Vòng lặp không dừng bị dừng bởi giới hạn thời gian của lượt gọi, nên mất lâu hơn mới dừng và mã lỗi có thể khác: trigger `beforeChange` lỗi `TRIGGER_TIMEOUT` thay vì `TRIGGER_EXECUTION_FAILED`, Custom Module Action lỗi `TIMEOUT`.
@@ -467,7 +499,7 @@ Mọi cảnh báo `RUNTIME_V2_*` là việc phải sửa trước khi bàn giao.
    ```
 
    Sau bước này Node.js vẫn định dạng `toLocaleString` theo locale, nên với các lời gọi đó dựa vào bước 1 hoặc cảnh báo lúc publish.
-4. Test hàm định dạng và sắp xếp bằng chuỗi kết quả chính xác, như ví dụ ở mục 3 và 4: so nguyên chuỗi (`"1.234.567 ₫"`, `"29/05/2026 14:05"`, thứ tự `["An", "Ân", "Bình", "Dũng", "Đức"]`), không so bằng `toLocaleString` của Node.js hay biểu thức chính quy lỏng. Thêm ca biên: số âm, `-0`, làm tròn `2.5`, `1.005`, chuỗi/`null` truyền vào (`TypeError`), locale sai (`RangeError`).
+4. Test hàm định dạng và sắp xếp bằng chuỗi kết quả chính xác, như ví dụ ở mục 3 và 4: so nguyên chuỗi (`"1.234.567 ₫"`, `"29/05/2026 14:05"`, thứ tự `["An", "Ân", "Bình", "Dũng", "Đức"]`), không so bằng `toLocaleString` của Node.js hay biểu thức chính quy lỏng. Thêm ca biên: số âm, `-0`, làm tròn `2.5`, `1.005`, chuỗi/`null` truyền vào (`TypeError`), locale sai (`RangeError`). Múi giờ: so đúng chuỗi cho một zone không có giờ mùa hè (ví dụ `formatInTimeZone(Date.UTC(2026, 4, 29, 7, 5), "Asia/Kolkata", "dd/MM/yyyy HH:mm")` là `"29/05/2026 12:35"`) và một zone có giờ mùa hè, gồm giờ rơi vào gap hay overlap (ví dụ `fromZonedParts({ year: 2026, month: 3, day: 8, hour: 2, minute: 30 }, "America/New_York")` cho 03:30 EDT với `compatible`) theo cách xử lý đã chốt trong contract.
 5. Khi Workspace đã chạy Runtime V2, gọi version mới bằng [preview chính xác một version](custom-backend-module-api-reference.md#preview-chính-xác-một-version) trước khi activate, rồi gọi production sau khi activate; đối chiếu chuỗi định dạng và thứ tự sắp xếp trong response với kỳ vọng.
 
 ## 12. Chuyển đổi project có sẵn
@@ -485,6 +517,7 @@ Mọi cảnh báo `RUNTIME_V2_*` là việc phải sửa trước khi bàn giao.
 
 - [ ] Kết quả publish không còn cảnh báo mã bắt đầu bằng `RUNTIME_V2_`, hoặc từng chỗ còn lại đã được kiểm và ghi lý do; không có `RUNTIME_V2_INIT_FAILED`.
 - [ ] Số, tiền và ngày giờ định dạng bằng hàm của `@cogover/sdk` (từ `0.19.0`) hoặc bản chép `format.ts`, không bằng `Intl` hay `toLocale*`.
+- [ ] Ngày giờ theo múi giờ khác GMT+7 dùng hàm múi giờ của `@cogover/sdk` (từ `0.20.0`) với tên zone ghi rõ, không dùng `Intl.DateTimeFormat` hay `toLocaleString({ timeZone })`.
 - [ ] Danh sách hiển thị cho người dùng sắp xếp bằng `compareVietnamese` hoặc hàm so sánh của project, không bằng `localeCompare`.
 - [ ] Không tính giá trị phụ thuộc thời gian hoặc ngẫu nhiên, không `console` ở top-level của file.
 - [ ] Không có code đọc `error.stack` hoặc so khớp thông điệp lỗi của engine.

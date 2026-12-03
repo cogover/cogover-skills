@@ -1,6 +1,6 @@
 # Hướng dẫn sử dụng `@cogover/sdk`
 
-Snapshot tài liệu `@cogover/sdk` `0.16.0` ngày `2026-10-13`, bổ sung `categories` của `notifications.send` (`0.17.0`) ngày `2026-10-23`, `router.route()` gắn router con và mục Giữ module nạp nhanh (`0.18.0`, khai báo `entryPointParts` cần Dev CLI từ `0.22.0` và Workspace hỗ trợ) ngày `2026-11-20`, mục Định dạng số, tiền và ngày giờ cùng các câu Runtime V2 ở mục Giữ module nạp nhanh theo `0.19.0` ngày `2026-12-02` (xem thêm [Tương thích Runtime V2](runtime-v2-compatibility.md)), đi kèm [SDK API reference](cogover-sdk-api-reference.md). Sub-agent backend đọc trước khi code để nắm mẫu handler, chọn field khi đọc record (`fields` bắt buộc, `"*"`), đọc record liên kết (`expandLookups`), đếm/tổng hợp record (`records.aggregate`), ngân sách của một lần thực thi (capability call, lời gọi cục bộ, record đọc/ghi, đọc mức đã dùng bằng `limits.usage()`), filter, fetch, secret/credential, mã hoá/giải mã và chữ ký (AES, RSA, ECDSA), định dạng số/tiền/ngày giờ và sắp xếp tiếng Việt không cần `Intl` (`formatNumber`, `formatVnd`, `formatUsd`, `formatDate`, `compareVietnamese`, `sortVietnamese`), state, lock, push message (làm mới record, toast, message ngầm), background job (enqueue, lịch cron, retry), Custom Module Action cho Process và AI Agent gọi (`defineAction`, schema builder `s`, `effect`, danh tính chạy), khởi chạy Process và AI Agent từ code (`processes.start`/`agents.start`, job nhận kết quả `onComplete`/`onResult`, mục `processes`/`agents` của identity policy, `deliverTo` để agent chủ động nhắn chat cho một nhân sự và kết quả `delivery`), gửi notification và email (người nhận, notification channel, danh mục thông báo `categories`, hộp thư gửi, grant `email` trong identity policy, idempotency key), đọc cơ cấu tổ chức (phòng ban, vị trí, nhân sự, chuỗi quản lý, kiểm tra người duyệt), chọn danh tính, cho phép thao tác theo role của người gọi (Super Admin, danh sách role), record trigger (before-change và after-change), TypeScript config (TypeScript 5.0 trở lên), router (gắn router con bằng `router.route()`), tổ chức file để module nạp nhanh (phần theo điểm vào, quy tắc code chạy lúc nạp, khai báo `entryPointParts`) và nhận webhook; contract chi tiết theo API reference. Object, field và giá trị trong ví dụ chỉ minh họa.
+Snapshot tài liệu `@cogover/sdk` `0.16.0` ngày `2026-10-13`, bổ sung `categories` của `notifications.send` (`0.17.0`) ngày `2026-10-23`, `router.route()` gắn router con và mục Giữ module nạp nhanh (`0.18.0`, khai báo `entryPointParts` cần Dev CLI từ `0.22.0` và Workspace hỗ trợ) ngày `2026-11-20`, mục Định dạng số, tiền và ngày giờ cùng các câu Runtime V2 ở mục Giữ module nạp nhanh theo `0.19.0` ngày `2026-12-02`, hàm múi giờ IANA theo `0.20.0` ngày `2026-12-03` (xem thêm [Tương thích Runtime V2](runtime-v2-compatibility.md)), đi kèm [SDK API reference](cogover-sdk-api-reference.md). Sub-agent backend đọc trước khi code để nắm mẫu handler, chọn field khi đọc record (`fields` bắt buộc, `"*"`), đọc record liên kết (`expandLookups`), đếm/tổng hợp record (`records.aggregate`), ngân sách của một lần thực thi (capability call, lời gọi cục bộ, record đọc/ghi, đọc mức đã dùng bằng `limits.usage()`), filter, fetch, secret/credential, mã hoá/giải mã và chữ ký (AES, RSA, ECDSA), định dạng số/tiền/ngày giờ và sắp xếp tiếng Việt không cần `Intl` (`formatNumber`, `formatVnd`, `formatUsd`, `formatDate`, `compareVietnamese`, `sortVietnamese`), múi giờ IANA (`formatInTimeZone`, `toZonedParts`, `fromZonedParts`...), state, lock, push message (làm mới record, toast, message ngầm), background job (enqueue, lịch cron, retry), Custom Module Action cho Process và AI Agent gọi (`defineAction`, schema builder `s`, `effect`, danh tính chạy), khởi chạy Process và AI Agent từ code (`processes.start`/`agents.start`, job nhận kết quả `onComplete`/`onResult`, mục `processes`/`agents` của identity policy, `deliverTo` để agent chủ động nhắn chat cho một nhân sự và kết quả `delivery`), gửi notification và email (người nhận, notification channel, danh mục thông báo `categories`, hộp thư gửi, grant `email` trong identity policy, idempotency key), đọc cơ cấu tổ chức (phòng ban, vị trí, nhân sự, chuỗi quản lý, kiểm tra người duyệt), chọn danh tính, cho phép thao tác theo role của người gọi (Super Admin, danh sách role), record trigger (before-change và after-change), TypeScript config (TypeScript 5.0 trở lên), router (gắn router con bằng `router.route()`), tổ chức file để module nạp nhanh (phần theo điểm vào, quy tắc code chạy lúc nạp, khai báo `entryPointParts`) và nhận webhook; contract chi tiết theo API reference. Object, field và giá trị trong ví dụ chỉ minh họa.
 
 ## Custom Backend Module là gì?
 
@@ -424,6 +424,20 @@ Các hàm ném `TypeError` với giá trị không phải số hay ngày, nên f
 không bị định dạng nhầm. Code import chúng chỉ publish được trên Workspace mà
 Cogover đã hỗ trợ SDK 0.19.0. Xem
 [Định dạng và sắp xếp](cogover-sdk-api-reference.md#định-dạng-và-sắp-xếp).
+
+Từ 0.20.0, SDK còn làm việc được với mọi múi giờ IANA, theo quy tắc SDK tự mang
+theo, nên kết quả không phụ thuộc runtime:
+
+```typescript
+import { formatInTimeZone, fromZonedParts, isSupportedTimeZone } from "@cogover/sdk";
+
+const zone = isSupportedTimeZone(branch.timeZone) ? branch.timeZone : "Asia/Ho_Chi_Minh";
+formatInTimeZone(record.createdAt, zone, "dd/MM/yyyy HH:mm");    // theo múi giờ của chi nhánh
+const startOfDay = fromZonedParts({ year: 2026, month: 5, day: 29 }, zone);
+```
+
+Code import các hàm này chỉ publish được trên Workspace mà Cogover đã hỗ trợ SDK
+0.20.0. Xem [Múi giờ](cogover-sdk-api-reference.md#múi-giờ).
 
 ## Quyền và giới hạn
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.43.0 - 2026-12-03
+
+Custom Backend Module: ngày giờ theo mọi múi giờ IANA không cần `Intl` bằng hàm múi giờ của `@cogover/sdk` 0.20.0.
+
+- `cogover-custom-module` 1.29.0:
+  - `references/runtime-v2-compatibility.md`: mục "Các múi giờ khác" (`formatInTimeZone`, `timeZoneOffsetMinutes`, `toZonedParts`, `fromZonedParts` với `disambiguation`, `resolveZonedParts`, `isSupportedTimeZone`, `supportedTimeZones`, `TIME_ZONE_DATA_VERSION`), bảng thay `toLocaleString({ timeZone })`/`Intl.DateTimeFormat`/`formatToParts`/`Intl.supportedValuesOf`, gap/overlap, tên zone bị bỏ; điều kiện publish với SDK 0.20.0 và lỗi biên dịch khi Workspace chưa hỗ trợ; dự phòng chỉ còn độ lệch cố định qua `formatDate`; test zone có và không có giờ mùa hè; checklist.
+  - `SKILL.md`: dòng capability ngày giờ theo múi giờ khác GMT+7, contract ghi tên zone và cách xử lý gap/overlap, quy tắc bước 8, test, mốc phiên bản SDK 0.20.0, sample `28-formatting/time-zones.ts`, ghi chú snapshot.
+  - `references/cogover-sdk-usage-guide.md`, `references/cogover-sdk-api-reference.md`: đoạn múi giờ và mục Múi giờ theo SDK 0.20.0.
+
 ## 4.42.0 - 2026-12-02
 
 Custom Backend Module: hàm định dạng và sắp xếp import từ `@cogover/sdk` 0.19.0, chạy local như Runtime V2 bằng `cogover-dev run --runtime-v2` (Dev CLI 0.23.0).
