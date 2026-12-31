@@ -3,13 +3,13 @@ name: process-creator
 description: "Thiết kế, tạo, kích hoạt, xuất bản, quản lý version và kiểm thử end-to-end Cogover Process qua API (`/bapi/v1/processes` và Web App API lượt chạy: tạo, theo dõi node, form User Task, tạm dừng/huỷ). Manual, Normal, Scheduled, Triggered record/webhook, Sequence; BPMN XML, gateway, loop, action gồm AI Agent (gọi agent, cho agent chủ động nhắn chat một nhân sự) và Custom Module Action (gọi action của Custom Backend Module); phối hợp $object-info, $object-record, $cogover-api-auth, $cogover-custom-module."
 metadata:
   author: cogover
-  version: "1.7.3"
+  version: "1.7.4"
 ---
 
 # Cogover Process Creator
 
-- **Phiên bản:** `1.7.3`
-- **Ngày phát hành:** `2026-12-31`
+- **Phiên bản:** `1.7.4`
+- **Ngày phát hành:** `2027-01-01`
 
 Trước khi dùng JSON mẫu, đọc [quy ước fixture và giới hạn kiểm thử](samples/README.md). Resolve ID và tài nguyên của Workspace đích; không coi snapshot response hoặc metadata kiểm tra cũ là kết quả validation cho lần triển khai mới.
 
@@ -217,6 +217,7 @@ Support matrix trên là contract cho backend runtime đang được dùng cùng
 Payload gồm: `metadata` (theo loại flow), `participantPermission`, `processInstanceAccessControls`, `xmlString` (BPMN XML đã escape), `overviewScreen` (bắt buộc là object, không `null`; không có màn hình tổng quan tuỳ chỉnh thì dùng `{"layout": [], "permissionGeneralInfo": []}`), `type`, `permissions` (theo loại flow), `accessControls`, `progressStatus: "DRAFT"`, `processInfoId` (`PI...`), `userTasks`, `gateWays`, `resources` (`system`, `custom`, `userTasks`, `actions`, `loops`), `actions`, `loops` (cấu hình Loop nằm ở đây, không trong `actions`), `starterPermission`, `version: "V1"`, `name`, `slug`, `status: 2`.
 
 - `processInstanceAccessControls[]` và `accessControls[]` dùng `"functions"` (mảng), không dùng `"action"` (chuỗi): `{"functions": ["START_INSTANCE"], "type": "personnel", "items": [""], "option": 1}` và `{"functions": ["VIEW"], "type": "personnel", "items": [""], "option": 1}`. Sai → lỗi `JSONArray[0] is not a JSONArray`.
+- Người tạo process không tự có quyền với lượt chạy, kể cả Super Admin: chỉ cấp `START_INSTANCE` thì họ không huỷ, không xoá được lượt chạy, trừ lượt do chính họ khởi tạo khi `starterPermission` có `CANCEL_INSTANCE`, `DELETE_INSTANCE`. Thêm một mục riêng cho người tạo, quyền các mục được cộng dồn: `{"functions": ["VIEW_INSTANCE_PROGRESS", "VIEW_INSTANCE_FULL", "CANCEL_INSTANCE", "DELETE_INSTANCE"], "type": "personnel", "items": ["{CREATOR_PERSONNEL_ID}"], "option": 2}`. Không cấp `DELETE_INSTANCE` cho mọi người (`option: 1`): xoá lượt chạy là mất dữ liệu form đã gửi. `VIEW_INSTANCE_FULL`, `DELETE_INSTANCE` ở mục này áp cho lượt chạy của **mọi người** trong process, gồm cả dữ liệu form người khác gửi: nói với người dùng các quyền đã cấp; process có dữ liệu nhạy cảm (lương, sức khoẻ, giấy tờ cá nhân...) thì hỏi trước khi cấp. Đặt quyền này ngay lúc `POST /bapi/v1/processes`; `PUT /bapi/v1/processes/{id}` không đổi được.
 - `userTasks[].taskPerformer` là mảng lồng mảng `taskPerformer[group_index][performer_index]`, mỗi performer có `field`, `isRawValue`, `value`, `option`: `[[{"field": "account", "isRawValue": true, "value": [], "option": 3}]]`; không dùng mảng đơn `[{"type": "personnel", ...}]`. Sai → cùng lỗi trên. Phần tử cho nhân sự cố định, nhân sự từ resource và quy tắc group: [người thực hiện](references/user-task-templates.md#người-thực-hiện-taskperformer).
 - Không để một key xuất hiện nhiều lần trong cùng JSON object, nhất là khi thay thế resource (ví dụ đổi `dataType` TEXT → SELECT_LIST phải thay hết key cũ). Sai → lỗi `Cannot parse request`.
 - Exclusive Gateway: chỉ fork/open (`isOpen: true`, 1 incoming, nhiều outgoing) có nhánh mặc định trong `decisionOutcomes` và thuộc tính `default` trong XML; merge-only (`isOpen: false`, nhiều incoming, 1 outgoing) không có `default` và dùng `decisionOutcomes: []`. Outcome mặc định: `isDefault: true`, `outcomeOrder: -1`, `conditions: []`, `customConditionLogic: ""`, `slug: "_default"`, `color: "#939393"`, `flowId` = flow ID mà `default` trong XML trỏ tới; nhánh có điều kiện `isDefault: false`, `outcomeOrder` từ `0`, màu khác (ví dụ `#4CAF50`). Chi tiết và ràng buộc merge/fork: [nodes/gateway.md](nodes/gateway.md).
