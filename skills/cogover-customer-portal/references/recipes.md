@@ -24,7 +24,7 @@ Khách gửi yêu cầu hỗ trợ kèm tệp, trao đổi với nhân viên, xe
 
    `cp --apply settings --json-file brand.json`; logo: `cp --apply logo logo.png`.
 3. Thêm ticket từ preset: `cp --apply call POST objects --json '{"objectSlug":"ticket","preset":"ticket","objectKey":"ticket"}'` → ghi lại `data.id` (`<TICKET_CONFIG_ID>`). Preset này bật trao đổi và cho khách tạo ticket: lần xuất bản đầu cổng tạo Object lưu tin và field `portal_created_by` (cần gói còn chỗ tạo Object).
-4. Layout: `cp get objects/candidates/ticket` → chọn layout xem chỉ chứa field cho khách, hoặc tạo layout ẩn theo [quy trình an toàn](portal-objects.md#chọn-layout-chi-tiết) (không thì nhân viên sẽ thấy layout cổng làm layout mặc định) → `cp --apply object-update <TICKET_CONFIG_ID> --json '{"detailLayoutId":"<LAYOUT_ID>"}'`. Muốn mỗi thành viên chỉ thấy ticket của mình: thêm `"memberScope":"own"` (ticket "của mình" = field `contact` là chính họ hoặc họ tạo trên cổng).
+4. Layout: `cp get objects/candidates/ticket` → chọn layout xem chỉ chứa field cho khách, hoặc tạo layout ẩn theo [quy trình an toàn](portal-objects.md#chọn-layout-chi-tiết) (không ẩn thì nhân viên thấy layout cổng trong bộ chọn, và có thể nhận nó làm mặc định khi nó được xếp lên đầu) → `cp --apply object-update <TICKET_CONFIG_ID> --json '{"detailLayoutId":"<LAYOUT_ID>"}'`. Muốn mỗi thành viên chỉ thấy ticket của mình: thêm `"memberScope":"own"` (ticket "của mình" = field `contact` là chính họ hoặc họ tạo trên cổng).
 5. Cho khách đính kèm tệp (preset không có sẵn): lấy slug field `file` từ `candidates.fields` (Object ticket chuẩn: `attachment_files`), gửi **cả** danh sách `createFields`:
 
    ```bash

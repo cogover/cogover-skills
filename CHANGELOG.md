@@ -20,6 +20,8 @@ Sửa ví dụ và tham số API không khớp hành vi thực tế; thay số �
 - `object-info` 1.1.1:
   - `SKILL.md`, `references/api-object-fields.md`: `format` bắt buộc với field số, ý nghĩa `format.type` và bảy mã `format.format` (`7` là theo Workspace); `decimal`, `currency`, `percent` phải gửi cả `value_limit.min` và `value_limit.max`.
   - `SKILL.md`: checklist Object mới nhắc layout vừa tạo chưa hiện.
+- `cogover-customer-portal` 1.0.1:
+  - `SKILL.md`, `references/portal-objects.md`, `references/recipes.md`, `references/troubleshooting.md`: sửa lý do phải tạo layout cổng với `isShowInPicker: 0` (layout mới xếp cuối, không tự thành mặc định); cách làm không đổi.
 
 ## 4.43.0 - 2026-12-03
 

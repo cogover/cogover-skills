@@ -3,13 +3,13 @@ name: cogover-customer-portal
 description: "Thiết lập và vận hành Cogover Customer Portal (cổng khách hàng tại `{WORKSPACE_URL}/portal`) qua Web App API `/api/v1/workspace/customer-portal`: khảo sát và hỏi lại yêu cầu, điều kiện tiên quyết, thương hiệu, Object hiển thị (hoá đơn, báo giá, đơn hàng, ticket, Object tuỳ biến; layout, related list, PDF, phạm vi thành viên, hành động có mã xác nhận), công nợ, đặt hàng theo bảng giá, việc cần làm, xác nhận số dư, nhóm, tự đăng ký, tra cứu công khai, thông báo email, chat + AI Agent, gợi ý bài viết, tên miền riêng, lưu nháp/xuất bản, cấp quyền cho Liên hệ, vận hành của nhân viên, kiểm chứng và xử lý sự cố. Phối hợp $cogover-api-auth, $object-info, $object-record, $object-layout, $agent-builder, $process-creator, $user-permission, $app-menu-manager."
 metadata:
   author: cogover
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Cogover Customer Portal
 
-- **Phiên bản:** `1.0.0`
-- **Ngày phát hành:** `2026-11-22`
+- **Phiên bản:** `1.0.1`
+- **Ngày phát hành:** `2027-01-01`
 
 ## Customer Portal là gì
 
@@ -83,7 +83,7 @@ Nếu người dùng muốn tự xem/sửa trên giao diện mà Workspace chưa
 Làm theo thứ tự; sau mỗi bước đọc lại (`status` hoặc `get objects/{configId}`):
 
 1. **Thương hiệu**: `settings` với `displayName`, `primaryColor`, `supportEmail`, `supportPhone`, `defaultLanguage`, `languages`; `logo <file>`; mẫu thư mời nếu cần ([chi tiết](references/settings-and-features.md#thương-hiệu-ngôn-ngữ-phiên-hồ-sơ)).
-2. **Object hiển thị**: preset hoặc tuỳ biến → layout dành cho khách (layout mới phải tạo ẩn khỏi bộ chọn `isShowInPicker: 0`, nếu không nó thành layout Xem mặc định của nhân viên: [quy trình an toàn](references/portal-objects.md#chọn-layout-chi-tiết)) → related list → quyền xem/tạo, `createFields` → phạm vi thành viên → trao đổi → mẫu PDF → hành động có mã ([portal-objects.md](references/portal-objects.md#quy-trình-thêm-một-object)).
+2. **Object hiển thị**: preset hoặc tuỳ biến → layout dành cho khách (layout mới phải tạo ẩn khỏi bộ chọn `isShowInPicker: 0`, nếu không nhân viên thấy và chọn được nó trên Web App, và nó có thể thành layout Xem mặc định khi được xếp lên đầu: [quy trình an toàn](references/portal-objects.md#chọn-layout-chi-tiết)) → related list → quyền xem/tạo, `createFields` → phạm vi thành viên → trao đổi → mẫu PDF → hành động có mã ([portal-objects.md](references/portal-objects.md#quy-trình-thêm-một-object)).
 3. **Công nợ** → **đặt hàng** → **việc cần làm** (và cách tạo việc: bản ghi `portal_task` bằng [$object-record](../object-record/SKILL.md) hoặc Process bằng [$process-creator](../process-creator/SKILL.md)) → **xác nhận số dư** → **nhóm** → **tự đăng ký** → **tra cứu** → **thông báo email** → **chat + AI Agent** (Trang Live Chat, agent bằng [$agent-builder](../agent-builder/SKILL.md), router, rồi khối `chat`) → **gợi ý bài viết** → **tên miền riêng** ([settings-and-features.md](references/settings-and-features.md)).
 4. **Xuất bản**: lệnh `publish` của script in kết quả (`configVersion`, `warnings`) rồi khối `after` (`dirty: false`, `configVersion` +1); trong `batch`, bước `POST publish` chỉ trả `configVersion`, `warnings`, nên thêm bước `GET config` ngay sau để đọc `dirty`. Lỗi 422 `CP_PUBLISH_INVALID` thì sửa từng mục `meta.issues` ([mã issue](references/troubleshooting.md#mã-issue-và-cảnh-báo-khi-xuất-bản)) rồi xuất bản lại. Lần đầu bật trao đổi/việc cần làm/đặt hàng/tự đăng ký, cổng tự tạo Object/field (không gắn App); gói hết chỗ → `schema_ensure_failed`.
 5. **Tắt cổng** khi người dùng yêu cầu: `unpublish` (khách không vào được ngay; cấu hình, người dùng giữ nguyên).
