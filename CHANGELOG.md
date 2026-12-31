@@ -1,6 +1,6 @@
 # Changelog
 
-## 4.43.1 - 2026-12-31
+## 4.43.1 - 2027-01-01
 
 Sửa ví dụ và tham số API không khớp hành vi thực tế; thay số điện thoại và ID process trong mẫu bằng giá trị tổng hợp.
 
@@ -15,6 +15,11 @@ Sửa ví dụ và tham số API không khớp hành vi thực tế; thay số �
   - `nodes/create-record-task.md`, `samples/sample_process_user_task_create_record.json`, `samples/sample_process_text_template.json`, `samples/sample_process_send_notification.json`: số điện thoại và ID process tổng hợp.
 - `report-builder` 1.2.2:
   - `references/api-contract.md`: service `226` ghi `status` về `1` và service `213` ghi `status` về `0` khi body thiếu `status`.
+- `object-layout` 1.2.2:
+  - `SKILL.md`: layout mới tạo xếp cuối nên chưa hiện khi Object đã có layout khác (trước đây ghi là thành mặc định); thêm mục "Để người dùng thấy bố cục mới": cách màn hình chọn layout, sửa layout đang dùng hoặc nhờ người dùng kéo layout mới lên đầu danh sách.
+- `object-info` 1.1.1:
+  - `SKILL.md`, `references/api-object-fields.md`: `format` bắt buộc với field số, ý nghĩa `format.type` và bảy mã `format.format` (`7` là theo Workspace); `decimal`, `currency`, `percent` phải gửi cả `value_limit.min` và `value_limit.max`.
+  - `SKILL.md`: checklist Object mới nhắc layout vừa tạo chưa hiện.
 
 ## 4.43.0 - 2026-12-03
 

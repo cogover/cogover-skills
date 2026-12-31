@@ -3,13 +3,13 @@ name: object-info
 description: "Xem Object Cogover cùng fields, options, metadata, related lists và nhận diện Object đặc biệt của Workspace; tạo, cập nhật, xoá mềm/khôi phục/xoá thực tế Object và field qua `/bapi/v1`, gồm options và Formula (kiểm tra cú pháp, chạy thử trên record trước khi lưu). Dùng khi cần Object/field ID, slug, schema hoặc metadata cho skill khác."
 metadata:
   author: cogover
-  version: "1.1.0"
+  version: "1.1.1"
 ---
 
 # Object Info
 
-- **Phiên bản:** `1.1.0`
-- **Ngày phát hành:** `2026-10-06`
+- **Phiên bản:** `1.1.1`
+- **Ngày phát hành:** `2027-01-01`
 
 Xem và quản lý cấu trúc Object Cogover qua `/bapi/v1` (API Key Bearer): xem Object cùng fields, options, metadata, related lists; tạo, sửa, xoá mềm, khôi phục, xoá thực tế Object hoặc field; tạo/cập nhật options của field lựa chọn; viết và kiểm tra Formula. Skill khác gọi `$object-info` để lấy Object ID, field slug, `fieldType`, options, metadata hoặc quan hệ trước khi dựng payload nghiệp vụ. Object phổ biến: Lead, Quote, Order, Product, Personnel, Contact, Account, Opportunity, Task.
 
@@ -111,8 +111,10 @@ Field chỉ backend ghi (bộ đếm, snapshot, trạng thái do Custom Backend 
 
 #### Định dạng hiển thị số theo Workspace
 
-- Yêu cầu “Theo cấu hình chung của Workspace”: không tự suy ra hoặc hardcode `meta_data.format.format` từ ví dụ API, field cũ khác type hay workspace khác; mã format là giá trị UI phụ thuộc cấu hình/phiên bản và có thể biểu diễn một kiểu phân nhóm số cụ thể. Đọc một field `numeric`/`decimal` đã được người dùng xác nhận đúng trong chính workspace rồi sao chép nguyên object `metaData.format`; chưa có field mẫu đáng tin cậy thì yêu cầu người dùng xác nhận, không đoán mã (mẫu ẩn danh chỉ để tham khảo, xem ghi chú tại [api-object-fields.md](references/api-object-fields.md#numeric-và-decimal)).
-- Xoá field `currency` để tạo lại thành `decimal`: lấy lại field nguồn ngay trước khi xoá để giữ tên, slug, mô tả, bản dịch, cờ, default và giới hạn âm/dương; `format` chỉ lấy từ field mẫu `decimal` đã xác nhận, không kế thừa mã format của `currency`.
+- `numeric`, `decimal`, `currency`, `percent` bắt buộc có `meta_data.format` gồm `type` (`1` hoặc `2`) và `format` (`1` đến `7`); thiếu hoặc sai thì không tạo được field. Ý nghĩa từng mã: [api-object-fields.md](references/api-object-fields.md#numeric-và-decimal).
+- Yêu cầu “Theo cấu hình chung của Workspace”, hoặc người dùng không chỉ định kiểu: gửi `"format": {"type": 1, "format": 7}`.
+- `decimal`, `currency`, `percent`: luôn gửi `value_limit` có cả `min` và `max`. Thiếu `max` thì không tạo được field; thiếu `min` thì field từ chối `0` và số âm.
+- Xoá field `currency` để tạo lại thành `decimal`: lấy lại field nguồn ngay trước khi xoá để giữ tên, slug, mô tả, bản dịch, cờ, default và giới hạn âm/dương; `format` theo hai quy tắc trên, không kế thừa mã format của `currency` khi người dùng muốn theo Workspace.
 - Sau khi tạo, đọc lại field và đối chiếu cả `metaData.format`, `integral_length`, `fractional_length`, `display_type`, `display_as_currency`; `r: 0` của create chưa đủ để coi hoàn tất.
 
 ### Xoá hoặc khôi phục field và Object
@@ -186,7 +188,7 @@ Object vừa tạo (qua API hoặc import workbook) chưa dùng được cho ng�
 |---|---|---|---|
 | 1 | Quyền | Thêm Object vào Role của từng nhóm người dùng với đúng action `record` (create/view/edit/delete theo ma trận); rà cả Object chuẩn mà luồng nghiệp vụ đọc/ghi. Permission có `id` bị thay toàn bộ `values`: đọc Role, gộp, ghi, đọc lại. Role mẫu có permission `functionCode: "object"` thì bổ sung tương ứng (tác dụng riêng chưa kiểm chứng) | [$user-permission](../user-permission/SKILL.md#2-phân-quyền-toàn-bộ-records-của-một-object) |
 | 2 | List view mặc định | Filter "Tất cả" tự sinh chỉ có cột hệ thống: cấu hình cột nghiệp vụ | [$object-filter](../object-filter/SKILL.md#filter-mặc-định-của-object-mới) |
-| 3 | Layout | Tạo layout Tạo/Xem/Sửa; không sửa `content` của layout tiêu chuẩn tự sinh | [$object-layout](../object-layout/SKILL.md) |
+| 3 | Layout | Tạo layout Tạo/Xem/Sửa; không sửa `content` của layout tiêu chuẩn tự sinh. Layout vừa tạo chưa hiện: người dùng phải [đưa nó lên đầu](../object-layout/SKILL.md#để-người-dùng-thấy-bố-cục-mới) | [$object-layout](../object-layout/SKILL.md) |
 | 4 | Bộ lọc theo persona | Việc persona tự làm có saved filter tương ứng, ví dụ "Của tôi" (`created_by` hoặc owner `= $currentUser`), "Chờ tôi xử lý" | [$object-filter](../object-filter/SKILL.md) |
 | 5 | Menu và báo cáo | Menu Item trỏ tới Object/filter trong đúng App; link record theo route runtime; report chia sẻ cho Role người dùng | [$app-menu-manager](../app-menu-manager/references/app-menu-model.md#route-runtime-trong-app), `$report-builder` |
 | 6 | Kiểm chứng | Bằng phiên persona: tạo, xem, sửa record test; xác nhận giao diện theo [quy ước chung](../cogover-api-auth/references/authentication-mechanisms.md#response-giới-hạn-tần-suất-và-xác-nhận-giao-diện) | [$user-permission](../user-permission/references/permission-testing.md), [$object-layout](../object-layout/SKILL.md) |

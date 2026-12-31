@@ -3,13 +3,13 @@ name: object-layout
 description: "Quản lý layout Cogover Object qua Layouts V2 API `/bapi/v1/layouts_v2`: tạo, xem, cập nhật, xoá layout; tạo layout `isForm: 1` khi $object-form gọi; thiết kế row/column/section/tab/group/component; lấy/cập nhật `pageSettings.script`; đặt Object Button vào `pageSettings.buttons.listButton`, Path Component và Federation component (custom component) vào layout xem/sửa."
 metadata:
   author: cogover
-  version: "1.2.1"
+  version: "1.2.2"
 ---
 
 # Object Layout
 
-- **Phiên bản:** `1.2.1`
-- **Ngày phát hành:** `2026-11-22`
+- **Phiên bản:** `1.2.2`
+- **Ngày phát hành:** `2027-01-01`
 
 Skill này được `$object-form` gọi như sub-skill khi Object chưa có layout `isForm` hợp lệ, được `$layout-scripting` dùng để lấy/ghi `pageSettings.script`, và phối hợp với `$object-button`, `$document-template`, `$object-path-component` khi cần đặt Object Button hoặc Path Component lên layout xem/sửa. `$cogover-custom-module` gọi skill này để nhúng custom component của Custom Frontend Module (item Federation component) vào layout.
 
@@ -57,8 +57,17 @@ Quy tắc cho mọi `PUT`:
 - Layout tiêu chuẩn sinh khi tạo Object (thường tên "Giao diện tiêu chuẩn") có thể có `content` rỗng và `title: null`; đã quan sát `PUT` `content` vào layout này trả `r: 0` nhưng view lại vẫn rỗng. Không dùng nó làm đích: tạo layout custom theo [Tạo layout](#tạo-layout).
 - Layout custom tồn tại song song với layout tiêu chuẩn: xác định layout giao diện thực sự dùng cho màn Tạo và Xem/Sửa bằng cách mở form, theo [Kiểm tra trên giao diện](#kiểm-tra-trên-giao-diện).
 - `accessControls[].items` khi ghi là **mảng ID dạng chuỗi**; `view` trả `items` dạng object đầy đủ (option 1 trả `[{"id": "all", ...}]`). Dựng payload: `option: 1` gửi `items: []`; `option: 2` đổi từng item thành `item.id`. Gửi lại nguyên dạng object với `option: 2` (đã kiểm trên Object tạm): `type: "personnel"` → 400 `r: 43201` (bên trong `r: 14`); `type: "role"` → lưu `r: 0` nhưng sau đó `list` và `view` layout của Object trả HTTP 200 `msg: "Internal Server Error"` không có `data`. Gặp tình trạng này: xoá layout vừa ghi, hoặc `PUT` lại đủ payload với `items` là ID chuỗi (cần bản `content` đã chụp trước), rồi đọc lại `list`. Không thử nghiệm quyền layout trên Object chuẩn đang dùng.
-- Layout mới được xếp sau cùng (`sort` lớn nhất) nên trở thành layout mặc định của màn hình tương ứng (Tạo hoặc Xem/Sửa) cho người có quyền, kể cả khi quyền chỉ giao cho người khác: Super Admin vẫn nhận layout đó làm mặc định (đã kiểm). Layout phụ không được thay màn hình của người dùng (vd layout cho Customer Portal) tạo với `isShowInPicker: 0`: không được chọn làm mặc định, ẩn khỏi bộ chọn layout; `isShowInPicker` nhận được ở cả `POST` và `PUT`, view trả lại `isShowInPicker`.
+- Layout tạo bằng `POST` được xếp cuối, ưu tiên thấp nhất (`sort` nhỏ nhất), nên **chưa hiện** khi Object đã có layout khác, kể cả với Super Admin và kể cả khi layout kia là layout tiêu chuẩn. Chỉ khi Object chưa có layout nào thì layout vừa tạo mới được dùng ngay. Cách để người dùng thấy: [Để người dùng thấy bố cục mới](#để-người-dùng-thấy-bố-cục-mới).
+- Layout phụ không được thay màn hình của người dùng (vd layout cho Customer Portal): tạo với `isShowInPicker: 0` để không bao giờ được chọn làm mặc định và ẩn khỏi bộ chọn layout; `isShowInPicker` nhận được ở cả `POST` và `PUT`, view trả lại `isShowInPicker`.
 - Sau `PUT`, view lại và so với payload. So `accessControls` theo `functions`, `option`, `items`, `type`: server cấp lại `id`, `created`, `updated` của từng entry ở mỗi lần `PUT` dù quyền không đổi (đã quan sát). Không khớp: báo dữ liệu chưa được lưu đúng và dừng.
+
+## Để người dùng thấy bố cục mới
+
+Màn Tạo hoặc Xem/Sửa mở layout có `sort` **lớn nhất** trong các layout thoả hết: `status: 1`, `isShowInPicker` bật, `isWeb` (hoặc `isMobile`) bật, `functionLayout` hợp màn hình, và người xem có quyền tương ứng (`ADD` hoặc `VIEW_EDIT`) trong `accessControls`. Đọc các giá trị này bằng `list` để biết layout đang dùng.
+
+- **Sửa layout đang dùng** bằng `PUT`: mọi người đang dùng thấy ngay, nên nói rõ ảnh hưởng và hỏi trước khi ghi, trừ khi người dùng đã yêu cầu đúng layout đó. Không áp dụng cho `content` của layout tiêu chuẩn.
+- **Tạo layout mới**: báo rõ là đã tạo nhưng chưa hiện, và nhờ người dùng vào Cài đặt của Object, mở danh sách layout, kéo layout mới lên đầu. `/bapi/v1/layouts_v2` không có thao tác đổi thứ tự.
+- Layout mới chưa được đưa lên đầu thì không báo hoàn tất; báo "đã tạo, chưa hiện" kèm việc người dùng cần làm. Không áp dụng cho layout không nhằm thay màn hình đang dùng: layout `isForm: 1` của Object Form và layout phụ `isShowInPicker: 0`.
 
 ## Phân loại layout
 
