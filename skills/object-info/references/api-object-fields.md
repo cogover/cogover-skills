@@ -281,7 +281,7 @@ Nếu `remove_special_characters = true`, `default_value` phải được loại
 {
   "value_limit": { "min": -9999999999, "max": 9999999999 },
   "multiple_limit": { "min": 1, "max": 30 },
-  "format": { "type": 1, "format": 6 },
+  "format": { "type": 1, "format": 7 },
   "precision": 2,
   "integral_length": 10,
   "fractional_length": 2,
@@ -294,9 +294,9 @@ Nếu `remove_special_characters = true`, `default_value` phải được loại
 
 | Key metadata | Kiểu | Mô tả |
 |---|---|---|
-| `value_limit.min/max` | Number/null | Giá trị nhỏ nhất/lớn nhất |
-| `format.type` | Integer | Kiểu format; giá trị hiện được hỗ trợ là `1` |
-| `format.format` | Integer | Mã định dạng số do UI/workspace quy định; không suy ra ý nghĩa chỉ từ mã |
+| `value_limit.min/max` | Number | Giá trị nhỏ nhất/lớn nhất; phải gửi cả hai cho `decimal`, `currency`, `percent` (xem ghi chú dưới) |
+| `format.type` | Integer | **Bắt buộc.** `1` hiện theo `format.format`; `2` rút gọn K/M/B, phần số vẫn theo `format.format` |
+| `format.format` | Integer | **Bắt buộc.** Mã định dạng số từ `1` đến `7`, xem bảng dưới |
 | `precision` | Integer | Độ chính xác |
 | `integral_length` | Integer | Số chữ số phần nguyên, tối đa `16` |
 | `fractional_length` | Integer | Số chữ số thập phân, tối đa `16` |
@@ -306,7 +306,19 @@ Nếu `remove_special_characters = true`, `default_value` phải được loại
 
 Chọn `type = "numeric"` cho integer và `type = "decimal"` cho số thập phân. API chỉ cho đổi type trong cặp `numeric`/`decimal` theo quy tắc chuyển đổi field.
 
-> **Không hardcode format mặc định Workspace:** object `format` trong ví dụ chỉ minh hoạ schema, không khẳng định `format: 6` là “Theo cấu hình chung của Workspace”. Khi cần cấu hình này, đọc một field `numeric`/`decimal` đã được xác nhận đúng trong cùng Workspace và sao chép nguyên `metaData.format`, sau đó đọc lại field để xác minh. Trong một mẫu đã ẩn danh, `{"format":7,"type":1}` là cấu hình chung Workspace, còn `format: 6` hiển thị `#,##,##0.00` theo kiểu Ấn Độ; không áp dụng kết luận này cho Workspace khác nếu chưa kiểm tra.
+`format.format` áp dụng chung cho `numeric`, `decimal`, `currency` và `percent`:
+
+| `format.format` | Cách hiện số |
+|---:|---|
+| `1` | Không phân nhóm |
+| `2` | `1.000.000,25` |
+| `3` | `1 000 000,25` |
+| `4` | `1,000,000.25` |
+| `5` | `1 000 000.25` |
+| `6` | `10,00,000.25` (kiểu Ấn Độ) |
+| `7` | Theo cấu hình chung của Workspace |
+
+> **`value_limit` của `decimal`, `currency`, `percent`:** gửi cả `min` và `max`, trong khoảng ±`9999999999999999999999`. Thiếu `max` (hoặc để `null`) thì API từ chối cấu hình field. Thiếu `min` (hoặc để `null`) thì backend lấy số dương nhỏ nhất làm giới hạn, nên `0` và số âm bị từ chối khi ghi record. `numeric` không bị hai điều này.
 
 #### `currency`
 

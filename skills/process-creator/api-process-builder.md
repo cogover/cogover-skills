@@ -161,7 +161,7 @@ Ba validation bắt buộc trước khi gửi:
 |---|---|
 | `id` | ID của quy trình cần cập nhật |
 
-**Request Body:** JSON object chứa thông tin cần cập nhật.
+**Request Body:** JSON object chứa thông tin cần cập nhật. Server lấy ID từ body: phải gửi `id` (`PE...`) trong body, trùng với ID trên URL; chỉ có ID trên URL thì yêu cầu bị từ chối. `type` cũng bắt buộc. Gửi đủ `xmlString`, `resources`, `userTasks`, `actions`, `gateWays`, `loops`, `overviewScreen`, `metadata` như khi tạo: cấu hình cũ của version bị thay bằng nội dung trong body, phần không gửi sẽ mất. `name` và `slug` không đổi qua endpoint này.
 
 **Response:**
 - `200` - Cập nhật thành công (`r = 0`)
@@ -238,12 +238,15 @@ Response xóa trả về thông tin cơ bản của quy trình đã xóa (không
 | Tham số | Kiểu | Mặc định | Mô tả |
 |---|---|---|---|
 | `page` | Integer | (bắt buộc) | Số trang, bắt đầu từ `1`. Thiếu sẽ trả lỗi `Page must be greater than 0` |
-| `limit` | Integer | — | Số bản ghi mỗi trang. **Phải dùng `limit`, KHÔNG dùng `pageSize` hoặc `per_page`** — các tên khác bị server bỏ qua, response sẽ trả `data: []` dù `meta.total > 0` |
-| `keywords` | Array\<String\> | `[]` | Tìm kiếm mờ theo `name` hoặc `slug` |
+| `limit` | Integer | (bắt buộc) | Số bản ghi mỗi trang; thiếu thì `data` rỗng. **Phải dùng `limit`, KHÔNG dùng `pageSize` hoặc `per_page`** — các tên khác bị server bỏ qua, response sẽ trả `data: []` dù `meta.total > 0` |
+| `name` | String | — | Tên quy trình, khớp một phần |
+| `slug` | String | — | Slug quy trình, khớp chính xác |
+
+Không có tham số `keywords`: server bỏ qua và trả mọi quy trình.
 
 **Ví dụ body đúng:**
 ```json
-{ "page": 1, "limit": 50, "keywords": ["payment_milestone_reminder"] }
+{ "page": 1, "limit": 50, "slug": "payment_milestone_reminder" }
 ```
 
 **Response:**

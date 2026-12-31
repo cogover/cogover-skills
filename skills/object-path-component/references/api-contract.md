@@ -89,20 +89,20 @@ Chọn chính xác một object trong `data`. Ghi lại `id`, `slug`, `workspace
 
 Nếu không có object slug, có thể phân trang `POST /api/v1/objects/object/get` rồi match tên/slug chính xác tại client; không chọn kết quả gần đúng.
 
-### Option fallback
+### Option không có trong Object detail
 
-Object detail thường chứa `field.options`. Nếu không có, thử gọi:
+Object detail thường chứa `field.options`. Nếu không có, đọc Object kèm option bằng Public API (xác thực bằng API Key Bearer):
 
 ```http
-POST /api/v1/objects/multiple/get
+POST /bapi/v1/objects/list
 ```
 
 ```json
 {
-  "field_id": "{objectFieldId}",
-  "workspace_id": "{workspaceId}",
-  "limit": 200,
-  "page": 1
+  "slugs": ["{objectSlug}"],
+  "includeFields": true,
+  "includeOptions": true,
+  "includeNonStandard": true
 }
 ```
 
@@ -122,7 +122,7 @@ Mỗi option quan trọng có:
 
 `stage.value` phải là `option.slug`. Category hợp lệ theo UI là `TO DO`, `IN PROGRESS`, `DONE FAIL`, `DONE PASS`, hoặc `null`. Nếu key `category` không xuất hiện trong response, chuẩn hóa thành `null`; server/UI xử lý stage đó như `intermediate`.
 
-`POST /api/v1/objects/multiple/get` là fallback tùy chọn và có thể trả `404`. Chỉ dùng khi `field.options` thiếu; nếu fallback không khả dụng, không dựng stages cho tới khi có nguồn option chính thức khác.
+Nếu cả hai cách đọc đều không có option của field, không dựng stages cho tới khi có nguồn option chính thức khác.
 
 ## Endpoint path-component
 

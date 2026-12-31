@@ -1,4 +1,4 @@
 # Skills Release
 
-- Version: `4.43.0`
-- Release date: `2026-12-03`
+- Version: `4.43.1`
+- Release date: `2027-01-01`

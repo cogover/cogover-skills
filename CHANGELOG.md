@@ -1,5 +1,28 @@
 # Changelog
 
+## 4.43.1 - 2027-01-01
+
+Sửa ví dụ và tham số API không khớp hành vi thực tế; thay số điện thoại và ID process trong mẫu bằng giá trị tổng hợp.
+
+- `user-permission` 1.2.1:
+  - `references/api-object-security-rules.md`: ví dụ tạo rule `type: 1` có `filter`, là trường bắt buộc.
+  - `references/api-users.md`, `references/api-personnels.md`: phân trang bằng `search_after`; `page` không có tác dụng.
+- `object-path-component` 1.0.2:
+  - `SKILL.md`, `references/api-contract.md`: bỏ `POST /api/v1/objects/multiple/get` vì endpoint không tồn tại; thiếu option thì đọc `POST /bapi/v1/objects/list` với `includeOptions: true`.
+- `process-creator` 1.7.3:
+  - `api-process-builder.md`: `PUT /bapi/v1/processes/{id}` cần `id` và `type` trong body, body thay toàn bộ cấu hình của version; `processes/list` bắt buộc `page`, `limit`, lọc bằng `name` hoặc `slug`, không có `keywords`.
+  - `SKILL.md`: cách tìm process theo `slug` hoặc `name`.
+  - `nodes/create-record-task.md`, `samples/sample_process_user_task_create_record.json`, `samples/sample_process_text_template.json`, `samples/sample_process_send_notification.json`: số điện thoại và ID process tổng hợp.
+- `report-builder` 1.2.2:
+  - `references/api-contract.md`: service `226` ghi `status` về `1` và service `213` ghi `status` về `0` khi body thiếu `status`.
+- `object-layout` 1.2.2:
+  - `SKILL.md`: layout mới tạo xếp cuối nên chưa hiện khi Object đã có layout khác (trước đây ghi là thành mặc định); thêm mục "Để người dùng thấy bố cục mới": cách màn hình chọn layout, sửa layout đang dùng hoặc nhờ người dùng kéo layout mới lên đầu danh sách.
+- `object-info` 1.1.1:
+  - `SKILL.md`, `references/api-object-fields.md`: `format` bắt buộc với field số, ý nghĩa `format.type` và bảy mã `format.format` (`7` là theo Workspace); `decimal`, `currency`, `percent` phải gửi cả `value_limit.min` và `value_limit.max`.
+  - `SKILL.md`: checklist Object mới nhắc layout vừa tạo chưa hiện.
+- `cogover-customer-portal` 1.0.1:
+  - `SKILL.md`, `references/portal-objects.md`, `references/recipes.md`, `references/troubleshooting.md`: sửa lý do phải tạo layout cổng với `isShowInPicker: 0` (layout mới xếp cuối, không tự thành mặc định); cách làm không đổi.
+
 ## 4.43.0 - 2026-12-03
 
 Custom Backend Module: ngày giờ theo mọi múi giờ IANA không cần `Intl` bằng hàm múi giờ của `@cogover/sdk` 0.20.0.

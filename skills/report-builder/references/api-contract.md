@@ -84,7 +84,7 @@ Contract không định nghĩa một response schema cố định cho từng ser
 | `222` | Xem report field | `report_id` | Wire key là `report_id`. Mặc định trả 50 dòng: gửi `size` (ví dụ `1000`) hoặc lặp `page` từ `1` tới đủ `data.total` |
 | `223` | List relation có thể dùng | Không có | Resolve `object_relation_id` thật |
 | `225` | Sắp xếp section | `sections` | Mỗi item `{section,index}` |
-| `226` | Cập nhật report field | `id` | Tên, status, section, index là optional |
+| `226` | Cập nhật report field | `id` | Tên, section, index là optional, không gửi thì giữ nguyên. Luôn gửi `status` hiện tại: bỏ `status` thì server ghi `1` |
 | `227` | Thêm report field | `report_type_id`, `field` | Thêm một field |
 | `228` | Xóa report field | `report_type_id`, `id` | Destructive |
 | `229` | Detail saved report | `report_id` hoặc `slug` | Dùng đúng một định danh |
@@ -217,7 +217,7 @@ Không truyền ACL rộng mặc định chỉ để payload giống ví dụ. H
 - `report_id` bị overload: `200/202/208/211/221/222/231` dùng Report Type ID; `229` dùng saved report ID hoặc slug.
 - `meta_data` của Report Config/relation là JSON string; `setting` của saved report là JSON object. Service `212` không nhận `meta_data`.
 - Service `207`: bỏ `folder_id` có thể đưa report ra khỏi folder; bỏ `acl` có thể xóa ACL hiện tại. Fetch → merge → update.
-- Service `213`: gửi full desired state; bỏ description/category/status/metadata có thể reset về mặc định.
+- Service `213`: gửi full desired state; bỏ description/category/status/metadata có thể reset về mặc định. Riêng bỏ `status` thì Report Type về `0` (draft).
 - ACL report/Report Type dùng `acl`; folder dùng `accessControls`.
 - ACL `option`: `1` all, `2` include, `3` exclude. `type`: `personnel`, `owner`, `position`, `department`, `role`. Public API nhận các function `VIEW`, `EDIT`, `ADD`, `DELETE`, `EXECUTE`.
 

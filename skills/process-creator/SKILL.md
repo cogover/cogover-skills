@@ -3,13 +3,13 @@ name: process-creator
 description: "Thiết kế, tạo, kích hoạt, xuất bản, quản lý version và kiểm thử end-to-end Cogover Process qua API (`/bapi/v1/processes` và Web App API lượt chạy: tạo, theo dõi node, form User Task, tạm dừng/huỷ). Manual, Normal, Scheduled, Triggered record/webhook, Sequence; BPMN XML, gateway, loop, action gồm AI Agent (gọi agent, cho agent chủ động nhắn chat một nhân sự) và Custom Module Action (gọi action của Custom Backend Module); phối hợp $object-info, $object-record, $cogover-api-auth, $cogover-custom-module."
 metadata:
   author: cogover
-  version: "1.7.2"
+  version: "1.7.3"
 ---
 
 # Cogover Process Creator
 
-- **Phiên bản:** `1.7.2`
-- **Ngày phát hành:** `2026-10-21`
+- **Phiên bản:** `1.7.3`
+- **Ngày phát hành:** `2026-12-31`
 
 Trước khi dùng JSON mẫu, đọc [quy ước fixture và giới hạn kiểm thử](samples/README.md). Resolve ID và tài nguyên của Workspace đích; không coi snapshot response hoặc metadata kiểm tra cũ là kết quả validation cho lần triển khai mới.
 
@@ -265,7 +265,7 @@ Theo [api-process-builder.md](api-process-builder.md): `POST /bapi/v1/processes`
    - **3b.** Lượt chạy tạo trước khi xuất bản giữ nội dung và logic của version cũ: kiểm thử bản sửa bằng lượt chạy mới; đọc lỗi trong `Process_Debug_data` theo `process_id` của version đang xuất bản.
 4. Chỉ khi không tạo được version mới: hỏi xác nhận (Quy tắc an toàn) rồi xoá và tạo lại theo [api-process-builder.md](api-process-builder.md#lỗi-r-414-process-is-not-in-the-right-progress-status-for-save); process mới mang `id`/`processInfoId` mới, trả link mới và giải thích nguyên nhân.
 
-List/find process theo slug: `POST /bapi/v1/processes/list` với `{"page": 1, "limit": 50, "keywords": ["<slug_or_name_keyword>"]}`; tham số phân trang là `limit`, không phải `pageSize` hay `per_page`.
+List/find process: `POST /bapi/v1/processes/list` với `{"page": 1, "limit": 50, "slug": "<slug>"}` (khớp chính xác) hoặc `"name": "<một phần tên>"`; `keywords` bị bỏ qua. `page` và `limit` bắt buộc; tham số phân trang là `limit`, không phải `pageSize` hay `per_page`.
 
 #### 4.5. Verify sau khi POST
 

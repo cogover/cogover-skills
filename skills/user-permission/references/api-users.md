@@ -16,7 +16,6 @@
 
 ```json
 {
-  "page": 1,
   "limit": 20,
   "status": "ACTIVE,INVITED",
   "search": "an@example.com",
@@ -29,7 +28,7 @@
 - `search` tìm gần đúng theo tên hoặc email; kiểm tra `account_email` khớp chính xác trước thao tác ghi.
 - Trạng thái hợp lệ: `ACTIVE`, `SUSPENDED`, `INVITED`, `DEACTIVATED`. Dùng `INVITED`, không dùng `INVITE`.
 - Hỗ trợ lọc `role`, `department`, `position`, `department_ids`, `position_ids`, `license`, `ids` và `ignore_ids` bằng chuỗi phân tách dấu phẩy.
-- Dùng `meta.search_after` làm JSON string cho trang tiếp theo và giữ nguyên bộ lọc/sắp xếp.
+- Phân trang bằng con trỏ, không theo số trang: gửi `page` không có tác dụng, `page: 2` vẫn trả trang đầu. Trang đầu bỏ `search_after`; trang sau gửi `search_after` bằng `meta.search_after` của response trước (mảng JSON hoặc chuỗi JSON của mảng đó), giữ nguyên bộ lọc, `limit`, `order`, `sort`. Dừng khi `data` rỗng, `meta.search_after` rỗng hoặc đã đủ `meta.total`; gửi lại mảng rỗng sẽ quay về trang đầu.
 
 Xem chi tiết:
 
