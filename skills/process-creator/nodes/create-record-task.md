@@ -123,7 +123,7 @@ Dạng `value` theo `fieldType`:
 | `boolean` | `false` | `null` | `false` |
 | `single_choice` | `"nurturing"` (giá trị option) | `null` | `false` |
 | `lookup_normal` | `"PER_SAMPLE_USER"` (ID bản ghi) | `null` | `false` |
-| `phone` | `["+84986116116"]` | `null` | `true` |
+| `phone` | `["+84901234567"]` | `null` | `true` |
 | `url` | `[{"url": "https://cogover.com", "alias": ""}]` | `null` | `true` |
 | `email` lấy từ biến | `type: 4`, `value: "$userTask.Root.emails"`, `valueDataType: "TEXT"` | `null` | `true` |
 | Giá trị null (ví dụ `phone` đơn giá trị) | `null` | `null` | `false` |

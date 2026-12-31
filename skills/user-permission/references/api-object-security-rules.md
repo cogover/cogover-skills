@@ -238,6 +238,7 @@ Với `include` hoặc `exclude`, gửi một phần tử cho mỗi `fieldId` v�
       "isStandard": 0,
       "name": "Tạo đơn hàng trong phòng Kinh doanh",
       "description": "Quản lý Kinh doanh được tạo đơn hàng",
+      "filter": {"logicType": "AND", "logic": "", "conditions": []},
       "status": 1,
       "scopes": [
         {

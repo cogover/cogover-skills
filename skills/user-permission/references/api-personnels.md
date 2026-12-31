@@ -21,10 +21,13 @@ Dùng list để tìm ứng viên theo ID, tên/full name, trạng thái, Role, 
 {
   "full_name": "Nguyen An",
   "status": "ACTIVE",
-  "page": 1,
   "limit": 50
 }
 ```
+
+`limit` mặc định `20`, tối đa `100`. Phân trang bằng con trỏ, không theo số trang: gửi `page` không có tác dụng. Trang sau gửi thêm `search_after` bằng `meta.search_after` của response trước (mảng JSON), giữ nguyên bộ lọc, `limit`, `order`, `sort`; dừng khi `data` rỗng, `meta.search_after` rỗng hoặc đã đủ `meta.total`.
+
+Xem chi tiết một Personnel:
 
 ```json
 {

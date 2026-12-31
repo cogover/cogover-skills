@@ -3,13 +3,13 @@ name: report-builder
 description: "Tạo, cấu hình, cập nhật và kiểm chứng Report Type cùng saved report Cogover qua Public Report API `/bapi/v1/report` (hoặc `/api/v1/report` bằng phiên Web App): báo cáo 1–5 object, chọn relation và kiểu join, report field/section, cột hiển thị, group, aggregate, filter, sort, formula, preview và xác minh dữ liệu; chẩn đoán báo cáo không trả đúng dữ liệu. Phối hợp $object-info."
 metadata:
   author: cogover
-  version: "1.2.1"
+  version: "1.2.2"
 ---
 
 # Report Builder
 
-- **Phiên bản:** `1.2.1`
-- **Ngày phát hành:** `2026-10-06`
+- **Phiên bản:** `1.2.2`
+- **Ngày phát hành:** `2026-12-31`
 
 Tạo và kiểm chứng báo cáo Cogover qua Public Report API: mọi service gọi `POST https://{WORKSPACE_DOMAIN}/bapi/v1/report` (API Key Bearer) với envelope `{ "service": <number>, "payload": <object> }`. Trang hoặc Custom Frontend Module chạy trong Workspace gọi cùng service bằng phiên của người dùng đang đăng nhập qua `/api/v1/report` (`x-req-type: 9`) theo [Gọi bằng phiên Web App](references/api-contract.md#gọi-bằng-phiên-web-app). Chuỗi phụ thuộc: phân tích nghiệp vụ → khám phá object → Report Type → relation/section/field → saved report → preview và xác minh. Skill dừng ở saved report đã chạy đúng; dashboard thuộc `$dashboard-builder` và chỉ làm khi người dùng yêu cầu.
 

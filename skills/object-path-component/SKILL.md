@@ -3,13 +3,13 @@ name: object-path-component
 description: "Đọc, tạo, sửa, bật/tắt, xóa Path Component của Cogover Object qua API `/api/v1` (phiên Web App): thứ tự stage từ option field single-choice/radio-button, hướng dẫn, key fields, layout, action chain, nhóm trạng thái kết thúc. Dùng khi cần cấu hình Path Component bằng API thay vì trình duyệt; kiểm tra transition-rule constraint, xác minh sau khi ghi."
 metadata:
   author: cogover
-  version: "1.0.1"
+  version: "1.0.2"
 ---
 
 # Object Path Component
 
-- **Phiên bản:** `1.0.1`
-- **Ngày phát hành:** `2026-09-11`
+- **Phiên bản:** `1.0.2`
+- **Ngày phát hành:** `2026-12-31`
 
 Quản lý Path Component của Cogover Object chỉ bằng API, không dùng trang Settings hay tự động hóa trình duyệt. Chỉ dùng tài liệu đi kèm skill, thông tin người dùng cung cấp và response API của workspace; không đọc source code, bundle hay log nội bộ để suy contract. Tài liệu và API không đủ thông tin thì dừng và báo rõ phần còn thiếu.
 
@@ -29,7 +29,7 @@ Xác định workspace domain, thao tác `read | create | update | activate | de
 
 1. `POST /api/v1/objects/object/get-by-slug` với `withFields: 1`; chỉ có tên thì phân trang `POST /api/v1/objects/object/get` rồi match chính xác tại client.
 2. Chọn duy nhất field thuộc object, đang active, `fieldType` là `single_choice` hoặc `radio_button`.
-3. Option lấy từ `field.options`; nếu response không kèm option, thử `POST /api/v1/objects/multiple/get` với `field_id` và `workspace_id` đã resolve. Fallback này không có trên mọi deployment: trả `404` thì dừng và báo thiếu nguồn option, không suy đoán.
+3. Option lấy từ `field.options`; nếu response không kèm option, gọi `POST /bapi/v1/objects/list` với `slugs: ["{objectSlug}"]`, `includeFields: true`, `includeOptions: true` ([api-contract.md](references/api-contract.md#option-không-có-trong-object-detail)). Vẫn không có option thì dừng và báo thiếu nguồn option, không suy đoán.
 4. `stage.value` là `option.slug`, không dùng nhãn hiển thị. Ghi lại `category`, `sort`, `status` và nhãn để validate/diễn giải. Response thiếu hẳn key `category`: chuẩn hóa thành `null` và xử lý stage là `intermediate`, trừ trường hợp all-null dưới đây.
 5. Khi `category` của mọi option đều `null` và chưa biết option nào là start/finish: tự phán đoán từ `option.slug` và nhãn/bản dịch theo ngữ cảnh nghiệp vụ (không khớp từ khóa máy móc), không dừng để hỏi. Ngữ nghĩa vòng đời: khởi tạo (`new`, `draft`, `open`, `pending`) → `TO DO`; đang xử lý (`in_progress`, `processing`, `review`, `approval`, `active`) → `IN PROGRESS`; thành công (`approved`, `completed`, `activated`, `renewed`, `won`) → `DONE PASS`; không thành công hoặc chấm dứt (`rejected`, `failed`, `cancelled`, `expired`, `terminated`, `lost`) → `DONE FAIL`. Nếu có `constraintStages`, type `start | intermediate | finish` trong constraint là nguồn ưu tiên; suy luận ngữ nghĩa chỉ để phân biệt `DONE PASS` với `DONE FAIL` và sắp thứ tự trong cùng nhóm. Ghi rõ mapping đã suy luận trong diff/kết quả.
 
