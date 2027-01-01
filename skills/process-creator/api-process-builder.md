@@ -101,7 +101,7 @@ Ba validation bắt buộc trước khi gửi:
 | `participantPermission` | Object | Quyền của người tham gia (xem bên dưới) |
 | `starterPermission` | Object | Quyền của người khởi tạo (xem bên dưới) |
 | `accessControls` | Array | Danh sách quyền truy cập quy trình |
-| `processInstanceAccessControls` | Array | Quyền truy cập instance (ví dụ: `START_INSTANCE`) |
+| `processInstanceAccessControls` | Array | Quyền với lượt chạy: `START_INSTANCE`, `VIEW_INSTANCE_PROGRESS`, `VIEW_INSTANCE_FULL`, `CANCEL_INSTANCE`, `DELETE_INSTANCE`... Người tạo process không tự có các quyền này |
 | `permissions` | Array | Danh sách quyền bổ sung |
 | `userTasks` | Array | Danh sách các user task trong quy trình |
 | `overviewScreen` | Object | Cấu hình màn hình tổng quan (layout, fields, permissions) |
@@ -122,6 +122,8 @@ Ba validation bắt buộc trước khi gửi:
 |---|---|---|
 | `VIEW_INSTANCE_PROGRESS` | Boolean | Cho phép xem tiến trình instance |
 | `VIEW_INSTANCE_FULL` | Boolean | Cho phép xem đầy đủ instance |
+| `CANCEL_INSTANCE` | Boolean | Người khởi tạo được tạm dừng, huỷ lượt chạy của mình |
+| `DELETE_INSTANCE` | Boolean | Người khởi tạo được xoá lượt chạy của mình |
 | `SEQUENCE_STARTER_CAN_ASSIGN_TASK` | Boolean | Người khởi tạo có thể gán task |
 | `SEQUENCE_STARTER_CAN_EXECUTE_EVERY_TASK` | Boolean | Người khởi tạo có thể thực hiện mọi task |
 | `SEQUENCE_STARTER_CAN_DISCONNECT` | Boolean | Người khởi tạo có thể ngắt kết nối |

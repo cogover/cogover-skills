@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.43.2 - 2027-01-01
+
+Sửa hướng dẫn khiến nút cập nhật bản ghi hiện tại bấm được nhưng không đổi dữ liệu; bổ sung quyền với lượt chạy cho người tạo process.
+
+- `object-button` 1.0.4:
+  - `references/api-object-buttons.md`: khoá `autofill` phải khớp đích của nút: `source` cho bản ghi hiện tại (`actionType: 12` với `$currentRecord`, `19`), `targetUpdate` cho bản ghi khác, `targetCreate` cho bản ghi được tạo; thêm mẫu cập nhật bản ghi hiện tại; sửa ví dụ `source`, nghĩa của `overwriteType` và `objectTypeSlug`.
+  - `SKILL.md`: chọn khoá `autofill` theo đích; bấm thử và đọc lại bản ghi trước khi báo hoàn tất.
+- `process-creator` 1.7.4:
+  - `SKILL.md`, `api-process-builder.md`: người tạo process không tự có quyền với lượt chạy; mẫu cấp `CANCEL_INSTANCE`, `DELETE_INSTANCE` cho người tạo, kèm lưu ý quyền này áp cho lượt chạy của mọi người và phải hỏi trước khi process có dữ liệu nhạy cảm; thêm hai quyền này vào `starterPermission`.
+
 ## 4.43.1 - 2027-01-01
 
 Sửa ví dụ và tham số API không khớp hành vi thực tế; thay số điện thoại và ID process trong mẫu bằng giá trị tổng hợp.

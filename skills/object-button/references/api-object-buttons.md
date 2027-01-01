@@ -705,13 +705,42 @@ Export theo template:
 
 | Key | Mục đích |
 |---|---|
-| `targetCreate` | Các giá trị được gán khi tạo bản ghi đích |
-| `targetUpdate` | Các giá trị được gán khi cập nhật bản ghi đích |
-| `source` | Các giá trị đọc từ hoặc áp dụng vào bản ghi nguồn |
+| `targetCreate` | Field của bản ghi được tạo; `field` là `<slug>` |
+| `targetUpdate` | Field của bản ghi **khác** được cập nhật, khi `targetObjectTypeSlug` là Object khác hoặc `$currentRecord.<lookup>`; `field` là `<slug>` |
+| `source` | Field của **bản ghi hiện tại** được cập nhật; `field` là `$currentRecord.<slug>` |
 | `syncRelatedList` | Cấu hình đồng bộ related list |
 | `autofillRelatedList` | Mapping trường để tạo/cập nhật bản ghi related list |
 
-Ví dụ:
+Khoá phải khớp với đích của nút. Đặt sai khoá thì nút vẫn lưu và bấm được, không báo lỗi, nhưng field không đổi:
+
+- `actionType: 12` với `targetObjectTypeSlug: "$currentRecord"`: chỉ `source` được đọc, `targetUpdate` bị bỏ qua.
+- `actionType: 12` với đích là Object khác hoặc `$currentRecord.<lookup>`: `targetUpdate`.
+- `actionType: 11`, `16`: `targetCreate`. `actionType: 13`: `targetCreate` khi tạo, `targetUpdate` khi cập nhật.
+- `actionType: 19`: `source`.
+- `source` của nút có đích là bản ghi khác chỉ chạy khi nút là một bước của action chain (`14`); bấm riêng nút đó thì bản ghi hiện tại không đổi.
+
+Cập nhật trạng thái của bản ghi hiện tại (`actionType: 12`, `targetObjectTypeSlug: "$currentRecord"`):
+
+```json
+{
+  "autofill": {
+    "source": [
+      {
+        "field": "$currentRecord.status",
+        "objectTypeSlug": "$currentRecord",
+        "value": "{\"value\":\"done\"}",
+        "valueDataType": "single_choice",
+        "isVariable": 0,
+        "allowEdit": 1,
+        "isOverwrite": 1,
+        "overwriteType": 1
+      }
+    ]
+  }
+}
+```
+
+Ví dụ đủ các khoá, chỉ minh hoạ cấu trúc:
 
 ```json
 {
@@ -729,11 +758,13 @@ Ví dụ:
     ],
     "source": [
       {
-        "field": "customer",
-        "value": "{\"value\":\"$currentRecord.customer\"}",
-        "valueDataType": "lookup_normal",
-        "isVariable": 1,
+        "field": "$currentRecord.status",
+        "value": "{\"value\":\"processed\"}",
+        "valueDataType": "single_choice",
+        "isVariable": 0,
         "objectTypeSlug": "$currentRecord",
+        "isOverwrite": 1,
+        "overwriteType": 1,
         "allowEdit": 0
       }
     ],
@@ -782,13 +813,13 @@ Các trường thường gặp của một autofill item:
 |---|---|---|
 | `field` | String/null | Slug trường của object |
 | `value` | String/Any/null | Giá trị. Autofill thông thường cần JSON string; trường related-list có thể chứa giá trị thô |
-| `objectTypeSlug` | String/null | Object nguồn của source-value mapping |
+| `objectTypeSlug` | String/null | Với item của `source`: `$currentRecord` |
 | `valueDataType` | String/null | Kiểu dữ liệu của trường |
 | `isVariable` | Integer | `1` nếu `value` là tham chiếu biến, ngược lại là `0` |
 | `isHidden` | Integer | Cờ ẩn trường |
 | `allowEdit` | Integer | Có cho phép người dùng sửa giá trị hay không |
 | `isOverwrite` | Integer/Boolean | Có cho phép ghi đè giá trị hiện tại hay không |
-| `overwriteType` | Integer | `0` = không cho phép, `1` = thay thế, `2` = thêm mới |
+| `overwriteType` | Integer | `0` = field đang có giá trị thì giữ nguyên, `1` = thay thế, `2` = thêm vào field nhiều giá trị |
 | `isLoop` | Integer | Cờ lặp cho related list |
 
 ### Cấu trúc Action Chain (`actionType = 14`)

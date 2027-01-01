@@ -3,13 +3,13 @@ name: object-button
 description: "Phân tích nghiệp vụ và quản lý Object Button qua Object Buttons API `/bapi/v1/object-buttons`: list, view, tạo, cập nhật, xóa; cấu hình create/update/export, autofill, action chain, group, Call API, Export and Merge PDF, filter, kết quả sau action; đặt button/Button chain lên layout xem/sửa và icon light/dark qua $object-layout, $cogover-icon."
 metadata:
   author: cogover
-  version: "1.0.3"
+  version: "1.0.4"
 ---
 
 # Object Button
 
-- **Phiên bản:** `1.0.3`
-- **Ngày phát hành:** `2026-10-06`
+- **Phiên bản:** `1.0.4`
+- **Ngày phát hành:** `2027-01-01`
 
 Biến ý định nghiệp vụ thành một hành động có ngữ cảnh trên Cogover Object và quản lý cấu hình đó qua `/bapi/v1/object-buttons` (API Key Bearer): list, view, create, update, delete. Một Object Button có thể mở nhanh một thao tác đã điền sẵn dữ liệu, tác động lên bản ghi hiện tại hoặc Object khác, hay điều phối nhiều action theo thứ tự và truyền kết quả giữa các bước. Credential, header và quy ước response/lỗi chung: theo [$cogover-api-auth](../cogover-api-auth/SKILL.md).
 
@@ -68,7 +68,7 @@ Chọn cấu trúc nhỏ nhất đáp ứng đúng nghiệp vụ:
 3. Ưu tiên action configurable `11`, `12`, `13` cho luồng create/update mới; chỉ dùng action basic/legacy `4` hoặc `5` khi người dùng hoặc hệ thống hiện có yêu cầu.
 4. Cấu hình theo action:
    - `11`, `12`, `13`, `16`, `19`: `listSourceObject` theo thứ tự thật, `"$currentRecord"` cho bản ghi hiện tại; chỉ đặt target và layout sau khi đã resolve Object/layout tương ứng.
-   - Autofill: `field` và `valueDataType` từ đúng Object; `value` của `targetCreate`, `targetUpdate`, `source` serialize thành JSON string tương thích UI; `isVariable` đúng với giá trị hằng hoặc tham chiếu; chỉ thêm `objectTypeSlug` hoặc key mapping khác khi nguồn biến đã xác định từ API reference hay một button UI tương tự; xác minh mọi related list trước khi dùng `syncRelatedList` hoặc `autofillRelatedList`.
+   - Autofill: `field` và `valueDataType` từ đúng Object; khoá theo đích: cập nhật bản ghi hiện tại (`12` với `$currentRecord`, `19`) dùng `source` với `field: "$currentRecord.<slug>"`, cập nhật bản ghi khác dùng `targetUpdate`, tạo dùng `targetCreate` (sai khoá thì nút chạy mà field không đổi); `value` của `targetCreate`, `targetUpdate`, `source` serialize thành JSON string tương thích UI; `isVariable` đúng với giá trị hằng hoặc tham chiếu; chỉ thêm `objectTypeSlug` hoặc key mapping khác khi nguồn biến đã xác định từ API reference hay một button UI tương tự; xác minh mọi related list trước khi dùng `syncRelatedList` hoặc `autofillRelatedList`.
    - List button `16`, `19`: resolve toàn bộ `filterIds`, `buttonIndex`, layout/display và autofill; `popupDisplayType: 0` chỉ cho luồng chuyển đến trang tạo của action `16`.
    - Export `8`: đúng một cấu hình, layout (`fileDownloadType: 0`) hoặc document template (`fileDownloadType: 1`).
    - Export and Merge PDF `20`: bắt buộc `metadata.fileFieldSlug` là field thật; chỉ thêm `identifierFieldSlug` khi cần.
@@ -83,6 +83,7 @@ Chọn cấu trúc nhỏ nhất đáp ứng đúng nghiệp vụ:
    - Nhiều layout xem/sửa đang hoạt động: không tự thêm vào tất cả; xác định theo ID người dùng cung cấp, access control và kênh web/mobile; còn nhiều ứng viên tương đương thì yêu cầu người dùng chọn.
    - Giữ nguyên toàn bộ button hiện có và thứ tự của chúng; chống trùng theo `buttonId`; entry mới dùng ID và slug thật của button. Với Button chain, entry dùng ID và slug của chính button `actionType: 14`, không dùng ID của từng action con.
    - Button chỉ coi là xuất hiện khi đã mở màn hình bản ghi/danh sách trên trình duyệt, theo [xác nhận giao diện](../cogover-api-auth/references/authentication-mechanisms.md#response-giới-hạn-tần-suất-và-xác-nhận-giao-diện); chưa mở được thì báo rõ.
+   - Button ghi dữ liệu (`11`, `12`, `13`, `14`, `16`, `19`): bấm thử trên một bản ghi thử rồi đọc lại bản ghi, xác nhận field đã đổi thật. View cấu hình đúng chưa chứng minh button có tác dụng; chưa bấm thử thì báo "đã tạo, chưa kiểm".
 7. Icon cho Button/Button chain trên layout, khi người dùng yêu cầu hoặc thiết kế cần, theo đúng thứ tự:
    1. Dùng file icon người dùng cung cấp; chưa có thì dùng `$cogover-icon` với profile **Button** để tạo cặp light/dark, không tự dựng icon ngoài hợp đồng của skill đó.
    2. Đọc toàn bộ và làm theo [hướng dẫn upload icon/ảnh vào thư viện Workspace](../cogover-icon/references/upload-icon-image-to-workspace-library.md): upload riêng từng file light/dark, thêm vào thư viện và lấy URL do response `add-multiple` trả về. Không gán đường dẫn local, `file_id`, URL ngoài chưa được đưa vào thư viện hoặc URL tự ghép.
