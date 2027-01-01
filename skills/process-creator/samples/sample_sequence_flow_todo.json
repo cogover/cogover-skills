@@ -15,8 +15,8 @@
     "objectTypeSlug": "lead"
   },
   "permissions": ["VIEW", "ADD", "EDIT", "DELETE", "CONNECT_SEQUENCE", "CANCEL_INSTANCE", "DO_EVERY_TASK_IN_SEQUENCE", "ASSIGN_TASK"],
-  "accessControls": [{ "functions": ["VIEW"], "type": "personnel", "items": [], "option": 2 }],
-  "processInstanceAccessControls": [{ "functions": ["CONNECT_SEQUENCE"], "type": "personnel", "items": [], "option": 2 }],
+  "accessControls": [],
+  "processInstanceAccessControls": [],
   "starterPermission": {
     "CANCEL_INSTANCE": false,
     "DELETE_INSTANCE": false,

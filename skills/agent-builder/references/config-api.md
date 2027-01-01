@@ -33,7 +33,7 @@ Không dùng `x-req-type: 6` cũ; kiểu đó bọc kết quả trong envelope `
 Model: **53** (List). Prompt template: **83** (List, payload `{}`). Model/provider không phải tài nguyên cần tạo trong workflow này.
 
 - Đổi trạng thái: `{"ids":["{resource-id}"],"status":true}`. `status` là boolean.
-- Cập nhật: `id` bắt buộc; chỉ gửi trường cần sửa. Với `skills`, `tools`, `accessControls`, `agentIds` hoặc `skillIds`, đọc trạng thái hiện tại và xây lại danh sách đầy đủ cần giữ; không giả định đây là thao tác append.
+- Cập nhật: `id` bắt buộc; chỉ gửi trường cần sửa. Riêng Agent luôn gửi kèm `runAsPersonnelId` đang có (`null` với Agent nội bộ), kể cả khi chỉ đổi tên; thiếu có thể mất danh tính chạy cố định. Với `skills`, `tools`, `accessControls`, `agentIds` hoặc `skillIds`, đọc trạng thái hiện tại và xây lại danh sách đầy đủ cần giữ; không giả định đây là thao tác append.
 - Nhân bản: `id`, `name`, `slug`; có thể thêm `description`, `accessControls`, với Agent thêm `maxTurns`, `codeExecutionEnabled` (không gửi thì kế thừa Agent nguồn). Đọc lại liên kết, danh tính và quyền trước khi dùng bản sao.
 - Xóa: `id` hoặc `ids` cho Agent/Skill/Tool. Chỉ dùng khi người dùng yêu cầu xóa đúng tài nguyên và đã xem các liên kết bị ảnh hưởng; không tự xóa tài nguyên dùng chung sau test.
 - Mã lỗi thường gặp: `4004` không tìm thấy, `4005` trùng slug; `4320`–`4324` liên quan model/reasoning. Cùng một mã có thể mang nghĩa khác giữa Agent, Skill và Tool, nên đọc kèm `msg`.
@@ -172,7 +172,7 @@ Agent, Skill, Tool và Data Library dùng cấu trúc:
 | `functions` | `VIEW`, `EXECUTE`, `EDIT`, `DELETE`; không dùng quyền Layout `VIEW_EDIT` ở đây |
 | `type` | `personnel`, `role`, `department`, `position` |
 | `option` | `1`: tất cả; `2`: bao gồm các items; `3`: loại trừ các items |
-| `items` | Mảng ID thật của loại được chọn; bắt buộc có phần tử khi option 2/3 |
+| `items` | Mảng ID thật của loại được chọn; bắt buộc có phần tử khi option 2/3. Tra từng ID trước khi gửi: ID sai có thể làm sai quyền |
 
 Không coi `option: 2, items: []` là quyền “người tạo” hay “mọi người”. Đối chiếu `accessControlFunctions` trả về để biết thao tác của tài khoản hiện tại; đây không phải bản mô phỏng quyền của tất cả người dùng.
 

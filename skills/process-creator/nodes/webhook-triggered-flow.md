@@ -67,6 +67,17 @@ Ví dụ Basic Authentication cho version hiện tại:
 }
 ```
 
+### Sửa webhook đang có xác thực
+
+- Giữ nguyên `metadata.type: "webhook"`. Cần loại trigger khác thì tạo process mới.
+- Đọc `metadata` hiện tại rồi gửi lại toàn bộ cấu hình xác thực của cả hai phạm vi (`verifySignature`, `authType`, `isAutoGenerate` và bộ `*AllVersions`), chỉ đổi phần người dùng yêu cầu.
+- Bearer/API Key, sửa version `DRAFT`: bỏ `secret`, `secretAllVersions` khỏi body để giữ khoá đang có; gửi giá trị mới là thay khoá, hệ thống gọi webhook phải đổi theo.
+- Basic: luôn gửi đủ tên và mật khẩu, kể cả bộ `*AllVersions` khi phạm vi đó dùng Basic. Chưa có mật khẩu thì hỏi người dùng qua kênh credential an toàn trước khi sửa.
+- Cấu hình `*AllVersions` áp dụng cho mọi version, kể cả version đang chạy: nói rõ tác động và hỏi trước khi đổi.
+- Lưu version mới của webhook có xác thực: nên làm trên giao diện web rồi đọc lại cấu hình.
+
+Không làm đúng các bước trên có thể mất cấu hình xác thực.
+
 Ví dụ response bằng Text Template:
 
 ```json

@@ -3,13 +3,13 @@ name: object-history-tracking
 description: "Cấu hình history tracking của Cogover Object qua Web App API `/api/v1/objects/history_tracking/setting`: đọc trạng thái, bật/tắt tracking cấp Object, thêm/bớt/thay thế field được theo dõi, xử lý giới hạn field tracking, xác minh sau khi ghi. Dùng khi cần quản lý lịch sử thay đổi field của Object; không đọc bản ghi lịch sử đã phát sinh."
 metadata:
   author: cogover
-  version: "1.0.2"
+  version: "1.0.3"
 ---
 
 # Object History Tracking
 
-- **Phiên bản:** `1.0.2`
-- **Ngày phát hành:** `2026-09-11`
+- **Phiên bản:** `1.0.3`
+- **Ngày phát hành:** `2027-01-01`
 
 Cấu hình history tracking của Object bằng API, không thao tác UI trình duyệt; không đọc bản ghi lịch sử đã phát sinh. Hai lớp trạng thái: `enabled` quyết định tracking có hoạt động ở cấp Object; `fields` là toàn bộ field slug đã chọn, vẫn được lưu khi `enabled=false` nhưng chưa có hiệu lực tracking. Lịch sử thay đổi field quá **18 tháng** bị hệ thống tự động xoá: khi tư vấn về truy vết hoặc lưu trữ, nêu rõ thời hạn này; không mô tả history tracking là lưu vĩnh viễn.
 
@@ -41,7 +41,7 @@ Mutation là full-state upsert: luôn dựng cả `enabled` và `fields` từ tr
 - **Chỉ bật/tắt:** đổi `enabled`; giữ nguyên `fields` từng phần tử và thứ tự.
 - **Thêm/bỏ field:** giữ `enabled`; thêm slug đã resolve nếu chưa có, hoặc bỏ đúng slug đó; không làm mất phần tử khác.
 - **Đặt danh sách chính xác:** giữ `enabled` trừ khi người dùng cũng yêu cầu đổi; thay toàn bộ `fields` bằng danh sách đã xác nhận và báo rõ các slug sẽ bị bỏ.
-- “Bật tracking cho field X” = bật cấp Object (`enabled: 1`) và thêm field đã resolve vào danh sách hiện tại; không hỏi xác nhận riêng dù Object đang tắt hoặc chưa có setting. Chỉ dừng để xác nhận trước mutation khi người dùng chủ động yêu cầu xem lại hoặc xác nhận trước khi ghi. Người dùng chỉ yêu cầu chọn/lưu field nhưng nói rõ giữ Object tắt: giữ `enabled: 0`.
+- “Bật tracking cho field X” = bật cấp Object (`enabled: 1`) và thêm field đã resolve vào danh sách hiện tại; Object đã từng bật (setting có `objectHistorySlug`) thì không hỏi xác nhận riêng. Bật lần đầu cho một Object tạo một Object lịch sử không xoá được qua API: nói trước với người dùng và chờ đồng ý rồi mới ghi. Người dùng chỉ yêu cầu chọn/lưu field nhưng nói rõ giữ Object tắt: giữ `enabled: 0`.
 - Slug cũ không còn resolve được: giữ nguyên khi chỉ bật/tắt hoặc thêm/bớt field khác, không âm thầm “dọn”; chỉ loại khi người dùng yêu cầu đặt danh sách chính xác hoặc xác nhận dọn cấu hình.
 
 ### 4. Kiểm tra an toàn trước khi ghi
@@ -56,7 +56,7 @@ Mutation là full-state upsert: luôn dựng cả `enabled` và `fields` từ tr
 
 `POST /api/v1/objects/history_tracking/setting/{objectSlug}` với body `{"enabled": 1, "fields": ["status", "owner"]}`: `enabled` là số `1`/`0` như Web App, `fields` là mảng string đầy đủ. Không gửi field ID, tên hiển thị, `null` hoặc payload partial.
 
-Ghi sơ bộ thành công khi HTTP `200`, `r: 0` và `data` chứa ID cấu hình. Sau đó luôn GET setting lại và đối chiếu: `objectSlug` đúng Object đích; `enabled` Boolean tương ứng số đã gửi; `fields` khớp mảng đích, không thiếu hoặc thừa; `updated` phản ánh bản ghi mới nhất. Bật lần đầu có thể tạo Object lịch sử nội bộ và đặt `objectHistorySlug`. Không khớp: báo trạng thái quan sát được và coi thao tác chưa hoàn tất.
+Ghi sơ bộ thành công khi HTTP `200`, `r: 0` và `data` chứa ID cấu hình. Sau đó luôn GET setting lại và đối chiếu: `objectSlug` đúng Object đích; `enabled` Boolean tương ứng số đã gửi; `fields` khớp mảng đích, không thiếu hoặc thừa; `updated` phản ánh bản ghi mới nhất. Bật lần đầu tạo Object lịch sử và đặt `objectHistorySlug`; Object này không xoá được qua API. Không khớp: báo trạng thái quan sát được và coi thao tác chưa hoàn tất.
 
 ## Lỗi và edge case
 

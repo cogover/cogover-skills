@@ -3,13 +3,13 @@ name: object-transition-rule
 description: "Quản lý transition rule cho field single-choice của Cogover Object qua `/api/v1/object_security/transition_rule` (phiên Web App): list, tạo, sửa, bật/tắt, xóa; thiết kế flow giữa option (tên hành động tiếng Anh, graph UI-safe), condition/record filter/post-action, verify sau ghi; thiếu cặp chuyển thì tự thiết kế từ ngữ nghĩa Object/field/option."
 metadata:
   author: cogover
-  version: "1.1.0"
+  version: "1.1.1"
 ---
 
 # Object Transition Rule
 
-- **Phiên bản:** `1.1.0`
-- **Ngày phát hành:** `2026-10-06`
+- **Phiên bản:** `1.1.1`
+- **Ngày phát hành:** `2027-01-01`
 
 Quản lý transition rule của field trạng thái (single-choice) qua `/api/v1/object_security/transition_rule` bằng phiên Web App; thao tác hoàn toàn bằng API, không qua giao diện trình duyệt. Credential, header và quy ước response/lỗi chung: theo [$cogover-api-auth](../cogover-api-auth/SKILL.md). Skill dành cho người dùng bên ngoài: chỉ dùng tài liệu đi kèm skill, thông tin người dùng cung cấp và response API; không đọc source code, browser bundle hay source map để suy ra contract; tài liệu và API không đủ thì dừng và báo rõ phần còn thiếu. Gọi `$cogover-api-auth` và `$object-info` qua interface công khai của chúng, không mở file triển khai.
 
@@ -25,7 +25,7 @@ Quản lý transition rule của field trạng thái (single-choice) qua `/api/v
 
 ## Tự thiết kế flow khi người dùng không cung cấp cặp chuyển
 
-1. Đóng vai chuyên gia thiết kế hệ thống quản trị doanh nghiệp: phân tích vòng đời thực tế của Object từ metadata đã resolve và ngữ nghĩa nghiệp vụ thông thường, tự dựng toàn bộ flow rồi tiếp tục tạo rule; không yêu cầu người dùng liệt kê hay thiết kế thay chỉ vì yêu cầu ban đầu thiếu các cặp `origin -> target`.
+1. Đóng vai chuyên gia thiết kế hệ thống quản trị doanh nghiệp: phân tích vòng đời thực tế của Object từ metadata đã resolve và ngữ nghĩa nghiệp vụ thông thường, tự dựng toàn bộ flow rồi cho người dùng xem các cặp chuyển trước khi bật rule (mục **Tạo rule**, bước 4); không yêu cầu người dùng liệt kê hay thiết kế thay chỉ vì yêu cầu ban đầu thiếu các cặp `origin -> target`.
 2. Phân loại option theo vai trò ngữ nghĩa, không theo vị trí trong mảng: khởi tạo/nháp; chuỗi xử lý chính; chờ/tạm dừng; yêu cầu hủy và kết quả hủy; yêu cầu trả và chuỗi trả/hoàn; thành công; thất bại/từ chối/đóng. Dùng cả tên Object để phân biệt cùng một nhãn trong các ngữ cảnh khác nhau.
 3. Dựng graph nhỏ nhất nhưng hoàn chỉnh:
    - `_initial` nối tới option default nếu option đó hợp lý là trạng thái bắt đầu; nếu không, tới option có ngữ nghĩa sớm nhất trong vòng đời.
@@ -82,7 +82,7 @@ Quản lý transition rule của field trạng thái (single-choice) qua `/api/v
 1. Xác định từng cặp `originValue -> targetValue`: người dùng đã cung cấp thì tôn trọng các cặp đó sau khi validation; chưa cung cấp thì tự dựng theo mục **Tự thiết kế flow khi người dùng không cung cấp cặp chuyển** và tiếp tục tạo rule.
 2. name và slug unique theo Object, không chỉ theo field; độ dài và regex theo contract. Đếm tổng số rule và số rule active của Object trước create: backend giới hạn 50 rule và 5 rule active trên một Object; đạt giới hạn thì dừng và báo lỗi, không tự hạ xuống inactive để lách.
 3. Tạo ít nhất một flow, đặt tên theo mục **Đặt tên flow theo hành động**. `_initial` chỉ làm `originValue` cho transition khởi tạo; mọi giá trị khác phải là option slug thật.
-4. `status: 1` (active) theo mặc định, kể cả khi flow do skill tự thiết kế; `status: 0` (inactive) chỉ khi người dùng yêu cầu rõ.
+4. Người dùng đã cung cấp các cặp chuyển: `status: 1` (active) theo mặc định. Flow do skill tự thiết kế: cho người dùng xem các cặp chuyển và đồng ý rồi mới bật; chưa đồng ý thì tạo với `status: 0` (inactive) và báo rõ rule chưa có hiệu lực.
 5. Rule-level `metaData` và từng flow-level `metaData` (đều là JSON string) nhất quán với `flows`, theo UI-safe baseline và yêu cầu hình học trong contract. Mỗi flow phải có `conditionBlocks.logicType` và `conditionBlocks.logic`, kể cả khi không có condition. Không dùng metadata tối giản chỉ có `id/type/position/data` cho node hoặc `source/target/type/data` cho edge.
 6. Chỉ bật `shouldFilterRecord` khi đã xác minh toàn bộ condition bằng field metadata thật; khi false, không tự tạo `recordFilter`.
 7. Gọi `POST /api/v1/object_security/transition_rule/create`, lấy ID từ `data[0].id`, rồi view lại theo ID.
@@ -91,7 +91,7 @@ Quản lý transition rule của field trạng thái (single-choice) qua `/api/v
 
 1. View theo ID ngay trước update; xác nhận rule thuộc đúng Object và field.
 2. Không đổi `objectFieldId`; backend giữ field hiện tại khi update. Cần field khác thì tạo rule mới.
-3. Scalar (name, description, status, sort): gửi payload tối thiểu gồm `id` và trường cần đổi. Không hứa slug đã đổi cho tới khi view lại xác nhận, vì một số bản backend validate nhưng không persist slug update.
+3. Scalar (name, description, status, sort): gửi payload tối thiểu gồm `id`, `shouldFilterRecord: null` (giữ nguyên trạng thái bộ lọc) và trường cần đổi. Không hứa slug đã đổi cho tới khi view lại xác nhận, vì một số bản backend validate nhưng không persist slug update.
 4. `flows` là cấu hình thay thế toàn bộ: sửa một flow thì gửi lại **toàn bộ** flows đã merge với thay đổi. Mảng khác rỗng xóa/tạo lại flows phía server; `null`, bỏ trống hoặc `[]` không phải cách xóa tất cả.
    - Rule (nhất là rule chuẩn của App) có thể chứa flow trỏ option không còn trên field. Gửi lại các flow này làm update bị từ chối (`r: 436` hoặc `437`), nên không thể thêm flow mới mà vẫn giữ chúng (*đã sửa và chạy đúng* sau khi loại các flow này).
    - Trước update: snapshot rule, đối chiếu từng `originValue`/`targetValue` với option hiện có, liệt kê flow trỏ option không tồn tại (name, slug, cặp trạng thái) và **hỏi người dùng xác nhận** loại chúng khỏi payload. Chưa có xác nhận thì không update; sau update, báo danh sách đã loại và nơi lưu snapshot.
@@ -103,7 +103,7 @@ Quản lý transition rule của field trạng thái (single-choice) qua `/api/v
 
 1. View các ID đích; chỉ giữ rule cần đổi trạng thái. Trước khi active, đếm rule active của Object (giới hạn 5).
 2. `status: 1` cho active, `status: 0` cho inactive. Không gửi `status: 2`: đó là trạng thái draft chỉ dùng trong UI trước khi create.
-3. Gọi `POST /api/v1/object_security/transition_rule/updateMultiple` với `data: [{id,status}]` và `statusChanged` cùng giá trị.
+3. Gọi `POST /api/v1/object_security/transition_rule/updateMultiple` với `data: [{id, status, shouldFilterRecord: null}]` và `statusChanged` cùng giá trị.
 4. View lại từng ID; không cho rằng batch thành công một phần nếu response không chỉ rõ.
 
 ## Xóa rule

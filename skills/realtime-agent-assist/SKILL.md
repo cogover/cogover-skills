@@ -3,13 +3,13 @@ name: realtime-agent-assist
 description: "Thiết lập, cấu hình, sử dụng và kiểm thử AI Assist (realtime agent assist) của Cogover Call Center: AI Agent nghe cuộc gọi giữa khách và tư vấn viên, hiện transcript hai phía, gợi ý câu trả lời có nguồn tài liệu, Hỏi AI trong cuộc gọi, tóm tắt sau cuộc gọi lưu vào phiếu, tự che OTP/số thẻ/CCCD. Gồm tạo AI Agent gợi ý (System Prompt, tài liệu, Tool chỉ đọc, model nhận dạng giọng nói và ngôn ngữ cuộc gọi), bật trên hotline/hàng đợi (ưu tiên hàng đợi > hotline), hướng dẫn tư vấn viên dùng cột Cuộc gọi và softphone thu nhỏ, gọi thử và xử lý sự cố. Phối hợp $agent-builder, $cogover-api-auth, $user-permission."
 metadata:
   author: cogover
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Realtime Agent Assist
 
-- **Phiên bản:** `1.0.0`
-- **Ngày phát hành:** `2026-12-02`
+- **Phiên bản:** `1.0.1`
+- **Ngày phát hành:** `2027-01-01`
 
 ## Phạm vi
 

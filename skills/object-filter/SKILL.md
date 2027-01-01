@@ -3,13 +3,13 @@ name: object-filter
 description: "Quản lý saved filter của Cogover Object qua Filters API `/bapi/v1/filters`: list, view, tạo, cập nhật, xóa; thiết kế conditions, logic, sortFields, tableSettings (thứ tự, độ rộng cột) theo nghiệp vụ Object; cấu hình layoutConfig/accessControls; verify bằng view sau khi ghi. Phối hợp $object-info lấy metadata; không dùng chỉ để lọc tạm thời records."
 metadata:
   author: cogover
-  version: "1.1.0"
+  version: "1.1.1"
 ---
 
 # Object Filter
 
-- **Phiên bản:** `1.1.0`
-- **Ngày phát hành:** `2026-10-06`
+- **Phiên bản:** `1.1.1`
+- **Ngày phát hành:** `2027-01-01`
 
 Quản lý bộ lọc đã lưu của Cogover Object qua `/bapi/v1/filters` (API Key Bearer): list, view, create, update, delete. Không dùng skill này chỉ để lọc tạm thời một request lấy records.
 
@@ -30,6 +30,7 @@ Quản lý bộ lọc đã lưu của Cogover Object qua `/bapi/v1/filters` (API
 - Lookup tới người dùng hiện tại: `op: "="`, `params: "$currentUser"`, đúng `fieldType`; không thêm key ngoài schema như `iu` vì UI có thể diễn giải sai condition.
 - `params: null` cho `is null` và `not null`; mảng cho `in`, `not in`, `between` (kiểm tra thứ tự hai đầu khoảng).
 - Kiểm tra `logicType`, `logic`, tối đa ba `sortFields`, `limitRecord >= 1`, độ dài `name`/`description` và kiểu dữ liệu của các cấu hình.
+- Chia sẻ cho người cụ thể: tra từng ID trước khi gửi; `option` `2` (chỉ `items`), `3` (tất cả trừ `items`) cần ít nhất một ID. Mỗi phần tử `accessControls` gửi đủ `functions`, `type`, `option`, `items`.
 - Không đưa field `formula` tính khi đọc vào `conditions` hoặc `sortFields`: điều kiện không khớp record nào. Field dùng lọc/sắp xếp phải là field lưu, xem [Formula tính khi đọc và khi lưu](../object-info/references/api-object-fields.md#formula-tính-khi-đọc-và-khi-lưu).
 - Response create/update có thể là resource rút gọn (`conditions`, `accessControls` có thể `null`): không suy luận trường `null` đã bị mất; luôn gọi view để xác minh.
 

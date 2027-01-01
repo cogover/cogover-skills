@@ -1,5 +1,42 @@
 # Changelog
 
+## 4.43.3 - 2027-01-01
+
+Bổ sung các trường phải gửi lại khi cập nhật để không mất cấu hình, quy tắc tra ID trước khi chia sẻ, và sửa mẫu, tham số chưa đúng.
+
+- `process-creator` 1.7.5:
+  - `samples/sample_respond_to_webhook.json`, `samples/sample_sequence_flow_todo.json`, `samples/Webhook_triggered_flow.json`: sửa phần quyền; không cấp cho ai là `[]`, không gửi `owner`.
+  - `api-process-builder.md`, `SKILL.md`: loại đối tượng và `option` của quyền, tra ID trước khi chia sẻ; báo kết quả nêu rõ đã bật hay chưa, ai chạy được, quyền của người tạo, nhánh đã thử.
+  - `api-process-builder.md`, `api-process-lifecycle.md`, `nodes/webhook-triggered-flow.md`, `nodes/record-triggered-flow.md`: giữ nguyên loại trigger khi sửa; cách sửa webhook đang có xác thực; `conditions` đi kèm `applyConditionsForRecords: true`.
+- `object-button` 1.0.5:
+  - `references/api-object-buttons.md`, `SKILL.md`: `isBackground`, `confirmBeforeRun`, `confirmTitle`, `confirmMessage`; `popupDisplayType: 5`; gửi lại `autofill`, `autofillFields` ở mọi lần cập nhật; đổi ví dụ header của Call API.
+- `object-layout` 1.2.3:
+  - `SKILL.md`, `references/layout-update-payload.md`, `references/record-button-placement.md`: nguyên nhân của `42201`; chỉ đổi script hoặc button thì gửi `accessControls` và toàn bộ `pageSettings`, không gửi `content`; quy tắc chia sẻ.
+  - `references/layout-json-structure.md`: giá trị của `status`, `type`, `updateRecordMode`, `option: 3`.
+- `object-transition-rule` 1.1.1:
+  - `references/api-contract.md`: `recordFilter` dùng `type: 6`; cách gửi `shouldFilterRecord`, `recordFilter` khi sửa.
+  - `SKILL.md`: flow do skill tự thiết kế phải được người dùng xem và đồng ý trước khi bật.
+- `object-filter` 1.1.1:
+  - `references/api-filters.md`, `SKILL.md`: giá trị của `type`; quy tắc chia sẻ.
+- `object-info` 1.1.2:
+  - `references/api-object-fields.md`: các khoá phải gửi lại cho từng option khi cập nhật; `multiple_limit` của field số nhiều giá trị; đọc lại sau khi tắt field.
+- `object-path-component` 1.0.3:
+  - `SKILL.md`, `references/api-contract.md`: các khoá bắt buộc của mỗi stage khi thay `stages`; giữ `stageDisplayMode`.
+- `object-history-tracking` 1.0.3:
+  - `SKILL.md`: bật lần đầu tạo Object lịch sử không xoá được qua API, phải nói trước với người dùng.
+- `report-builder` 1.2.3:
+  - `SKILL.md`, `references/api-contract.md`: trường phải gửi đủ ở service `207`, `209`, `231`; nghĩa `status` của report field; quyền `EXPORT` và quy tắc chia sẻ.
+  - `scripts/report_api.py`: cảnh báo khi service `207` thiếu `setting`.
+- `dashboard-builder` 1.2.1:
+  - `SKILL.md`, `references/api-contract.md`: số dòng mỗi trang là `limit`, mặc định `20`, tối đa `100`.
+- `user-permission` 1.2.2:
+  - `references/api-personnels.md`, `references/api-departments.md`, `references/api-positions.md`, `references/api-roles.md`: trường phải gửi lại khi sửa quan hệ, phòng ban, vị trí, vai trò; tắt phòng ban ảnh hưởng phòng ban con.
+  - `references/api-object-security-rules.md`: không gửi `personnelFilters`, `scopes` rỗng khi sửa; đọc theo từng Object với `withDetails: true`.
+- `agent-builder` 1.7.1:
+  - `SKILL.md`, `references/config-api.md`: luôn gửi `runAsPersonnelId` đang có khi cập nhật Agent; tra ID trước khi chia sẻ.
+- `realtime-agent-assist` 1.0.1:
+  - `references/setup.md`: luôn gửi `runAsPersonnelId` đang có khi cập nhật Agent.
+
 ## 4.43.2 - 2027-01-01
 
 Sửa hướng dẫn khiến nút cập nhật bản ghi hiện tại bấm được nhưng không đổi dữ liệu; bổ sung quyền với lượt chạy cho người tạo process.

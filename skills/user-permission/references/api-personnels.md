@@ -56,7 +56,9 @@ Endpoint nhận mảng `data`. Ví dụ thêm một quan hệ:
 }
 ```
 
-Khi sửa hoặc xoá một quan hệ đã có, gửi đúng `id` của quan hệ. Gỡ quan hệ bằng `deleted: true`; không xoá Personnel, Department hoặc Position.
+Khi sửa một quan hệ đã có, gửi đúng `id` của quan hệ kèm `level`, `is_primary` đang có; `level: 0` là gỡ vai trò trưởng phòng. Quan hệ nhận `id` mới sau mỗi lần sửa: đọc lại `personnels/view` trước thao tác tiếp theo.
+
+Khi gỡ, `id`, `personnel_id`, `department_id`, `position_id` phải cùng lấy từ **một** quan hệ trong `personnels/view`; lệch nhau có thể mất cả quan hệ khác. Gỡ quan hệ bằng `deleted: true`; không xoá Personnel, Department hoặc Position.
 
 ```json
 {

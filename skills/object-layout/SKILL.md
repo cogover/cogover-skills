@@ -3,12 +3,12 @@ name: object-layout
 description: "Quản lý layout Cogover Object qua Layouts V2 API `/bapi/v1/layouts_v2`: tạo, xem, cập nhật, xoá layout; tạo layout `isForm: 1` khi $object-form gọi; thiết kế row/column/section/tab/group/component; lấy/cập nhật `pageSettings.script`; đặt Object Button vào `pageSettings.buttons.listButton`, Path Component và Federation component (custom component) vào layout xem/sửa."
 metadata:
   author: cogover
-  version: "1.2.2"
+  version: "1.2.3"
 ---
 
 # Object Layout
 
-- **Phiên bản:** `1.2.2`
+- **Phiên bản:** `1.2.3`
 - **Ngày phát hành:** `2027-01-01`
 
 Skill này được `$object-form` gọi như sub-skill khi Object chưa có layout `isForm` hợp lệ, được `$layout-scripting` dùng để lấy/ghi `pageSettings.script`, và phối hợp với `$object-button`, `$document-template`, `$object-path-component` khi cần đặt Object Button hoặc Path Component lên layout xem/sửa. `$cogover-custom-module` gọi skill này để nhúng custom component của Custom Frontend Module (item Federation component) vào layout.
@@ -51,12 +51,12 @@ Link layout: `https://{WORKSPACE_DOMAIN}/settings/object/{OBJECT_SLUG}/layout/{L
 Quy tắc cho mọi `PUT`:
 
 - View lại layout ngay trước khi sửa và dựng payload từ `data` mới nhất để không ghi đè thay đổi của người khác.
-- Payload chỉ gồm allowlist: `name`, `objectTypeSlug`, `status`, `type`, `updateRecordMode`, `accessControls`, `hasComponentPath`, `content`, `title`, `pageSettings`, `functionLayout`, `isWeb`, `isMobile` (thêm `isShowInPicker` khi cần đổi, xem dưới). Không gửi raw `data` của response view (chứa trường server-managed `id`, `slug`, `created`, `updated`, `createdBy`, `updatedBy`, `workspaceId`, `objectTypeId`, `contentCompiled` mà API update không nhận). Không gửi payload rút gọn chỉ có `pageSettings.script` hoặc chỉ `name`, `content`, `pageSettings`.
+- Payload chỉ gồm allowlist: `name`, `objectTypeSlug`, `status`, `type`, `updateRecordMode`, `accessControls`, `hasComponentPath`, `content`, `title`, `pageSettings`, `functionLayout`, `isWeb`, `isMobile` (thêm `isShowInPicker` khi cần đổi, xem dưới). Không gửi raw `data` của response view (chứa trường server-managed `id`, `slug`, `created`, `updated`, `createdBy`, `updatedBy`, `workspaceId`, `objectTypeId`, `contentCompiled` mà API update không nhận). Trường không gửi được giữ nguyên, trường đã gửi bị thay cả khối; riêng `accessControls` bắt buộc ở mọi lần cập nhật. Chỉ đổi script hoặc button: gửi `accessControls` và **toàn bộ** `pageSettings`, không gửi `content`.
 - Giữ nguyên mọi giá trị không được yêu cầu thay đổi, kể cả `hasComponentPath` (có thể là `null`); không tự dựng lại `content` khi chỉ sửa script, button hoặc thêm một component.
-- `title` phải là object hợp lệ: view trả `title: null` thì bỏ key `title` khỏi payload hoặc dựng object theo [layout-json-structure.md](references/layout-json-structure.md). Gửi `title: null` hoặc thiếu `pageSettings` trả `42201` với `meta` như `{"title": "array"}`; đọc `meta` để biết khoá sai.
+- `title` phải là object hợp lệ: view trả `title: null` thì bỏ key `title` khỏi payload hoặc dựng object theo [layout-json-structure.md](references/layout-json-structure.md). `42201` khi cập nhật là do `title: null`, `content` rỗng hoặc thiếu `accessControls`; `meta` cho biết khoá sai, ví dụ `{"title": "array"}`.
 - Layout tiêu chuẩn sinh khi tạo Object (thường tên "Giao diện tiêu chuẩn") có thể có `content` rỗng và `title: null`; đã quan sát `PUT` `content` vào layout này trả `r: 0` nhưng view lại vẫn rỗng. Không dùng nó làm đích: tạo layout custom theo [Tạo layout](#tạo-layout).
 - Layout custom tồn tại song song với layout tiêu chuẩn: xác định layout giao diện thực sự dùng cho màn Tạo và Xem/Sửa bằng cách mở form, theo [Kiểm tra trên giao diện](#kiểm-tra-trên-giao-diện).
-- `accessControls[].items` khi ghi là **mảng ID dạng chuỗi**; `view` trả `items` dạng object đầy đủ (option 1 trả `[{"id": "all", ...}]`). Dựng payload: `option: 1` gửi `items: []`; `option: 2` đổi từng item thành `item.id`. Gửi lại nguyên dạng object với `option: 2` (đã kiểm trên Object tạm): `type: "personnel"` → 400 `r: 43201` (bên trong `r: 14`); `type: "role"` → lưu `r: 0` nhưng sau đó `list` và `view` layout của Object trả HTTP 200 `msg: "Internal Server Error"` không có `data`. Gặp tình trạng này: xoá layout vừa ghi, hoặc `PUT` lại đủ payload với `items` là ID chuỗi (cần bản `content` đã chụp trước), rồi đọc lại `list`. Không thử nghiệm quyền layout trên Object chuẩn đang dùng.
+- `accessControls[].items` khi ghi là **mảng ID dạng chuỗi**; `view` trả `items` dạng object đầy đủ (option 1 trả `[{"id": "all", ...}]`). Dựng payload: `option: 1` gửi `items: []`; `option: 2` (chỉ `items`) và `3` (tất cả trừ `items`) đổi từng item thành `item.id`, cần ít nhất một ID. Chia sẻ thêm cho ai thì tra từng ID bằng `$user-permission` trước khi gửi: ID sai có thể làm sai quyền. Gửi lại nguyên dạng object với `option: 2` (đã kiểm trên Object tạm): `type: "personnel"` → 400 `r: 43201` (bên trong `r: 14`); `type: "role"` → lưu `r: 0` nhưng sau đó `list` và `view` layout của Object trả HTTP 200 `msg: "Internal Server Error"` không có `data`. Gặp tình trạng này: xoá layout vừa ghi, hoặc `PUT` lại đủ payload với `items` là ID chuỗi (cần bản `content` đã chụp trước), rồi đọc lại `list`. Không thử nghiệm quyền layout trên Object chuẩn đang dùng.
 - Layout tạo bằng `POST` được xếp cuối, ưu tiên thấp nhất (`sort` nhỏ nhất), nên **chưa hiện** khi Object đã có layout khác, kể cả với Super Admin và kể cả khi layout kia là layout tiêu chuẩn. Chỉ khi Object chưa có layout nào thì layout vừa tạo mới được dùng ngay. Cách để người dùng thấy: [Để người dùng thấy bố cục mới](#để-người-dùng-thấy-bố-cục-mới).
 - Layout phụ không được thay màn hình của người dùng (vd layout cho Customer Portal): tạo với `isShowInPicker: 0` để không bao giờ được chọn làm mặc định và ẩn khỏi bộ chọn layout; `isShowInPicker` nhận được ở cả `POST` và `PUT`, view trả lại `isShowInPicker`.
 - Sau `PUT`, view lại và so với payload. So `accessControls` theo `functions`, `option`, `items`, `type`: server cấp lại `id`, `created`, `updated` của từng entry ở mỗi lần `PUT` dù quyền không đổi (đã quan sát). Không khớp: báo dữ liệu chưa được lưu đúng và dừng.
@@ -221,7 +221,7 @@ Quy tắc chung: [xác nhận giao diện](../cogover-api-auth/references/authen
 
 Chỉ thay đổi `pageSettings.script`; giữ `content`, `title`, quyền truy cập và cấu hình khác nếu không được yêu cầu.
 
-1. View layout, dựng payload theo allowlist (mục "Layouts V2 API"), chỉ thay `pageSettings.script` bằng script mới; xoá script → `""` hoặc `null` theo payload hiện tại của hệ thống.
+1. View layout, dựng payload gồm `accessControls` và toàn bộ `pageSettings` (mục "Layouts V2 API"), chỉ thay `pageSettings.script` bằng script mới; xoá script → `""` hoặc `null` theo payload hiện tại của hệ thống.
 2. Ưu tiên dựng bằng `jq --rawfile` để giữ nguyên xuống dòng và dấu nháy; mẫu ở [references/layout-update-payload.md](references/layout-update-payload.md).
 3. `PUT`, rồi view lại và so sánh `data.pageSettings.script`. Lỗi hoặc không khớp → báo và dừng. Khớp → [kiểm tra trên giao diện](#kiểm-tra-trên-giao-diện) xem script có chạy.
 
@@ -246,7 +246,7 @@ Chỉ thay đổi `pageSettings.script`; giữ `content`, `title`, quyền truy 
 3. Resolve layout đích bằng ID hoặc list layout của Object: cùng `objectTypeSlug`, `functionLayout: 2` hoặc `3` có `VIEW_EDIT`. Nhiều layout theo quyền hoặc web/mobile → không tự cập nhật tất cả; yêu cầu người dùng chọn khi chưa đủ ngữ cảnh.
 4. View layout ngay trước khi sửa; đọc `pageSettings.buttons`, chưa có thì khởi tạo theo schema trong reference.
 5. Chống trùng theo `buttonId`: đã có thì không thêm bản sao, chỉ đổi cấu hình hiển thị khi được yêu cầu. Giữ nguyên thứ tự và toàn bộ entry hiện có; chèn vào vị trí người dùng yêu cầu, không chỉ định thì append cuối. Dùng ID, slug, icon thật của button; mặc định quan sát được `type: "gray"`, `size: "medium"`, `customName: null`.
-6. Payload theo allowlist, chỉ thay `pageSettings.buttons`; `PUT` rồi view lại. Lưu thành công khi `pageSettings.buttons.listButton` có đúng một entry với `buttonId` mục tiêu và các button cũ vẫn nguyên; nút chỉ coi là xuất hiện sau khi [kiểm tra trên giao diện](#kiểm-tra-trên-giao-diện).
+6. Payload gồm `accessControls` và toàn bộ `pageSettings`, chỉ thay `pageSettings.buttons`; `PUT` rồi view lại. Lưu thành công khi `pageSettings.buttons.listButton` có đúng một entry với `buttonId` mục tiêu và các button cũ vẫn nguyên; nút chỉ coi là xuất hiện sau khi [kiểm tra trên giao diện](#kiểm-tra-trên-giao-diện).
 
 Gỡ button khỏi layout chỉ làm button không hiển thị trên layout đó, không xoá Object Button. Xoá Object Button không tự gỡ tham chiếu trên layout → kiểm tra các layout liên quan trước khi xoá.
 
@@ -299,7 +299,7 @@ Quy trình:
 | Layout tham khảo có `content: null`, `[]` hoặc cấp con rỗng | Không dùng làm payload, không gọi API với nó; dựng `content` mới từ fields và asset mẫu rồi kiểm tra lại hierarchy |
 | API trả slug đã tồn tại | Tăng hậu tố số của slug và gọi lại |
 | Field người dùng nêu không có trong Object | Báo field không tồn tại trong Object và hỏi lại |
-| `42201` khi `PUT` | Đọc `meta`; thường do `title: null`, thiếu `pageSettings`/`type`/`updateRecordMode`. Bỏ `title` null hoặc dựng object, giữ đủ allowlist |
+| `42201` khi `PUT` | Đọc `meta`; do `title: null`, `content` rỗng hoặc thiếu `accessControls`. Bỏ `title` null hoặc dựng object, bỏ `content` khi không sửa bố cục, luôn gửi `accessControls` |
 | `PUT` `content` trả `r: 0` nhưng view vẫn rỗng | Layout tiêu chuẩn tự sinh; tạo layout custom, không thử lại |
 | `list`/`view` trả HTTP 200, `msg: "Internal Server Error"`, không có `data` | Một layout của Object có `accessControls.items` dạng object; xoá layout vừa ghi hoặc `PUT` lại với ID chuỗi (xem quy tắc `PUT`) |
 | `PUT` trả 400 `r: 43201` (`body.r: 14`) | `accessControls.items` gửi dạng object của response view; đổi thành ID chuỗi |

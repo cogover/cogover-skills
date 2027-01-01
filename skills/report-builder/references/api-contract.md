@@ -70,9 +70,9 @@ Contract không định nghĩa một response schema cố định cho từng ser
 | `201` | Tạo saved report | `report_type`, `name` | Có thể thêm slug, setting, folder, ACL |
 | `202` | Khởi tạo Report Config | `report_id`, `relations`, `meta_data` | Luôn gọi sau `212`; report một object thêm `src_object_id`. Backend tự tạo section và report field cho mọi object trong graph |
 | `203` | Xóa saved report | `ids` | Destructive; chỉ gọi khi được yêu cầu rõ |
-| `207` | Cập nhật saved report | `id` | `acl` và `folder_id` có semantics thay thế |
+| `207` | Cập nhật saved report | `id`, `setting`, `folder_id`, `acl` | `setting`, `folder_id`, `acl` bị thay toàn bộ: gửi đủ giá trị hiện tại kèm thay đổi |
 | `208` | Tạo section | `report_id`, `section_name`, `section_index` | `report_id` ở đây là Report Type ID |
-| `209` | Cập nhật section | `id`, `report_id`, `section_name`, `section_index` | Có thể thêm `section_type` |
+| `209` | Cập nhật section | `id`, `report_id`, `section_name`, `section_index`, `section_type` | Gửi đủ, lấy giá trị hiện tại từ `211` |
 | `210` | Xóa section | `id` | Destructive |
 | `211` | List section | Không bắt buộc theo public catalog | Truyền `report_id` để giới hạn đúng Report Type; phân trang như `222` |
 | `212` | Tạo Report Type | `report_type_name`, `report_type_slug`, `primary_object` | Không gửi `meta_data` |
@@ -84,12 +84,12 @@ Contract không định nghĩa một response schema cố định cho từng ser
 | `222` | Xem report field | `report_id` | Wire key là `report_id`. Mặc định trả 50 dòng: gửi `size` (ví dụ `1000`) hoặc lặp `page` từ `1` tới đủ `data.total` |
 | `223` | List relation có thể dùng | Không có | Resolve `object_relation_id` thật |
 | `225` | Sắp xếp section | `sections` | Mỗi item `{section,index}` |
-| `226` | Cập nhật report field | `id` | Tên, section, index là optional, không gửi thì giữ nguyên. Luôn gửi `status` hiện tại: bỏ `status` thì server ghi `1` |
+| `226` | Cập nhật report field | `id` | Tên, section, index là optional, không gửi thì giữ nguyên. `status`: `1` là cột mặc định, `0` là không; luôn gửi giá trị hiện tại, bỏ thì server ghi `1` |
 | `227` | Thêm report field | `report_type_id`, `field` | Thêm một field |
 | `228` | Xóa report field | `report_type_id`, `id` | Destructive |
 | `229` | Detail saved report | `report_id` hoặc `slug` | Dùng đúng một định danh |
 | `230` | Kiểm tra field đang được dùng | `object_type_id`, `field_id` | Gọi trước thao tác field phá hủy |
-| `231` | Cập nhật relation Report Type | `report_id`, `relations` | `relations` cần ít nhất một phần tử; `relations: []` trả `r: 4` |
+| `231` | Cập nhật relation Report Type | `report_id`, `relations`, `meta_data` | Thay toàn bộ: gửi đủ `relations` và `meta_data`. Report field của object không còn trong `relations` bị xoá. `relations: []` trả `r: 4` |
 | `232` | Sắp xếp field | `section_id`, `fields` | Mỗi item có ID và index |
 | `239` | Kiểm tra slug saved report | `slug` | Đọc `data.exists`: `false` là slug còn trống; `msg` là `Failed` kể cả khi `r: 0` |
 | `246` | Evaluate formula | `script`, `return_type` | Chỉ dùng khi có formula |
@@ -216,10 +216,11 @@ Không truyền ACL rộng mặc định chỉ để payload giống ví dụ. H
 - `setting` bị overload: service `201/207` dùng object cấu hình saved report; service `200` dùng boolean để yêu cầu tính đồng bộ.
 - `report_id` bị overload: `200/202/208/211/221/222/231` dùng Report Type ID; `229` dùng saved report ID hoặc slug.
 - `meta_data` của Report Config/relation là JSON string; `setting` của saved report là JSON object. Service `212` không nhận `meta_data`.
-- Service `207`: bỏ `folder_id` có thể đưa report ra khỏi folder; bỏ `acl` có thể xóa ACL hiện tại. Fetch → merge → update.
+- Service `207`: bỏ `setting` làm mất cột, lọc, nhóm dù vẫn báo thành công; bỏ `folder_id` có thể đưa report ra khỏi folder; bỏ `acl` có thể xóa ACL hiện tại. Fetch → merge → update.
 - Service `213`: gửi full desired state; bỏ description/category/status/metadata có thể reset về mặc định. Riêng bỏ `status` thì Report Type về `0` (draft).
 - ACL report/Report Type dùng `acl`; folder dùng `accessControls`.
-- ACL `option`: `1` all, `2` include, `3` exclude. `type`: `personnel`, `owner`, `position`, `department`, `role`. Public API nhận các function `VIEW`, `EDIT`, `ADD`, `DELETE`, `EXECUTE`.
+- ACL `option`: `1` all, `2` include, `3` exclude; `2`, `3` cần ít nhất một ID trong `items`. `type`: `personnel`, `position`, `department`, `role`; không gửi `owner`, server tự giữ quyền của người tạo. Function: `VIEW`, `EDIT`, `ADD`, `DELETE`, `EXECUTE`, `EXPORT`.
+- Mỗi phần tử ACL gửi đủ và chỉ gửi `functions`, `type`, `option`, `items`; không gửi `id` của dòng quyền. Tra từng ID trong `items` bằng `$user-permission` trước khi gửi: ID sai có thể mất cấu hình hoặc sai quyền.
 
 ## Retry và idempotency
 

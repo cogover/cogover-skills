@@ -124,7 +124,7 @@ Quy tắc merge:
 
 - Luôn đọc chi tiết mới nhất trước khi update.
 - Luôn gửi `description` để giữ hoặc xoá đúng giá trị (`null` để xoá mô tả).
-- Có permission `id`: cập nhật phần tử hiện có và thay thế toàn bộ `values` của phần tử đó.
+- Có permission `id`: cập nhật phần tử hiện có và thay thế toàn bộ `values` của phần tử đó. Luôn gửi lại `valueOption` và `values` như đọc ra; `valueOption` `1`, `2` thì `values` phải có phần tử. Thiếu có thể mất cấu hình hoặc sai quyền.
 - Không có `id`: thêm permission mới.
 - Có `id` và `status: 0`: xoá permission.
 - Không gửi permission hiện có không đồng nghĩa với xoá. Khi không đổi quyền, dùng `permissions: []` theo API.

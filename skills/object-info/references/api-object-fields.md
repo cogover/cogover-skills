@@ -319,6 +319,8 @@ Chọn `type = "numeric"` cho integer và `type = "decimal"` cho số thập ph�
 | `7` | Theo cấu hình chung của Workspace |
 
 > **`value_limit` của `decimal`, `currency`, `percent`:** gửi cả `min` và `max`, trong khoảng ±`9999999999999999999999`. Thiếu `max` (hoặc để `null`) thì API từ chối cấu hình field. Thiếu `min` (hoặc để `null`) thì backend lấy số dương nhỏ nhất làm giới hạn, nên `0` và số âm bị từ chối khi ghi record. `numeric` không bị hai điều này.
+>
+> **Field số nhiều giá trị (`multiple: 1`):** `numeric`, `decimal`, `currency`, `percent` phải gửi `multiple_limit` với `min` từ `0` và `max` không quá `30`; thiếu thì API từ chối.
 
 #### `currency`
 
@@ -831,6 +833,8 @@ API hỗ trợ cập nhật từng phần: field không có trong body thường
 - Không thể đổi `slug` nếu Object đã có record; field đang được filter/workflow/layout sử dụng cũng có thể bị chặn với cảnh báo.
 - Khi đổi `multiple`, API có thể từ chối nếu dữ liệu hiện tại không tương thích (`r = 543`).
 - Khi gửi `options`, bắt buộc có `type` và mảng options là trạng thái thay thế toàn bộ; xem phần `options`.
+- Mỗi option đang có phải gửi đủ `sort`, `status`, `is_default`, `parent_id`, `category`, `background_color`, `text_color`, `icon` như đọc ra, `null` nếu đang trống; thiếu có thể mất cấu hình. Option đang tắt gửi lại `status: 0`. Giá trị mặc định lấy từ option có `is_default: 1`; `default_value` gửi kèm `options` bị bỏ qua.
+- Tắt field bằng `status: 0`: luôn đọc lại. Một số field chuẩn (`updated`, `created_by`) báo thành công mà không tắt.
 
 ### Ví dụ cURL
 
@@ -885,6 +889,11 @@ curl --location --request PUT 'https://{workspace-domain}/bapi/v1/object-fields/
         "id": "OP00000000001",
         "sort": 1,
         "value": "Draft",
+        "parent_id": null,
+        "category": null,
+        "background_color": "#E5E7EB",
+        "text_color": "#374151",
+        "icon": null,
         "is_default": 1,
         "slug": "draft",
         "status": 1,
@@ -896,6 +905,11 @@ curl --location --request PUT 'https://{workspace-domain}/bapi/v1/object-fields/
         "id": "OP00000000002",
         "sort": 2,
         "value": "Completed",
+        "parent_id": null,
+        "category": null,
+        "background_color": "#DCFCE7",
+        "text_color": "#166534",
+        "icon": null,
         "is_default": 0,
         "slug": "completed",
         "status": 1,

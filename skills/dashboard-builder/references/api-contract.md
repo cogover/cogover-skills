@@ -43,12 +43,14 @@ List chuẩn:
 
 ```json
 {
-  "size": 20,
+  "limit": 20,
   "page": 1,
   "filters": [],
   "sorts": [{ "field": "updated", "order": "desc" }]
 }
 ```
+
+`limit` mặc định `20`, tối đa `100`; nhiều hơn thì lặp `page`.
 
 Filter shape:
 
@@ -62,7 +64,7 @@ Detail theo slug:
 
 ```json
 {
-  "size": 1,
+  "limit": 1,
   "page": 1,
   "getDetail": true,
   "filters": [{ "field": "slug", "op": "=", "params": "activity_overview" }]

@@ -3,13 +3,13 @@ name: dashboard-builder
 description: "Quản lý dashboard Cogover qua Web App API `/api/v{N}/dashboard-server` (phiên Web App từ $cogover-api-auth, không nhận API Key trực tiếp): tạo, đọc, cập nhật, nhân bản, xoá; component/biểu đồ từ saved report của $report-builder, layout, dashboard filter; chẩn đoán dashboard không hiển thị đúng. Dùng khi cấu hình dashboard bằng API."
 metadata:
   author: cogover
-  version: "1.2.0"
+  version: "1.2.1"
 ---
 
 # Dashboard Builder
 
-- **Phiên bản:** `1.2.0`
-- **Ngày phát hành:** `2026-10-06`
+- **Phiên bản:** `1.2.1`
+- **Ngày phát hành:** `2027-01-01`
 
 Cấu hình dashboard bằng API, không cấu hình qua UI, theo chuỗi: xác nhận workspace → tạo phiên Web App → đọc state → lập payload đầy đủ → mutation → đọc lại và kiểm chứng. Saved report và report field cho chart do `$report-builder` tạo và preview trước; skill này không tạo report.
 
@@ -22,7 +22,7 @@ Cấu hình dashboard bằng API, không cấu hình qua UI, theo chuỗi: xác 
 - Helper script [scripts/dashboard_api.py](scripts/dashboard_api.py): base URL và API Key qua biến môi trường hoặc secret manager; mặc định dry-run, thêm `--execute` để gửi, mutation (service `3`, `4`, `5`, `20`) thêm `--apply`.
 
   ```bash
-  python3 scripts/dashboard_api.py --service 6 --payload '{"size":20,"page":1,"filters":[]}' --execute
+  python3 scripts/dashboard_api.py --service 6 --payload '{"limit":20,"page":1,"filters":[]}' --execute
   ```
 
 ## Quy trình

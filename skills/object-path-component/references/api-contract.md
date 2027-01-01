@@ -207,7 +207,9 @@ Có thể thêm `created`, `updated` theo dạng `startMillis,endMillis`, `creat
       "value": "new",
       "metaData": "{\"index\":1,\"value\":\"new\",\"label\":\"Mới\",\"category\":\"TO DO\",\"metaData\":\"\",\"instruction\":\"\",\"active\":true,\"hidden\":false,\"displayFields\":[],\"displayType\":1,\"layoutId\":null,\"action\":null}",
       "instruction": "",
-      "action": null
+      "action": null,
+      "displayType": 1,
+      "layoutId": null
     }
   ]
 }
@@ -225,7 +227,9 @@ Chỉ các key sau cần nằm ở cấp stage request:
   "value": "new",
   "metaData": "{\"index\":1,\"value\":\"new\",\"label\":\"Mới\",\"category\":\"TO DO\",\"metaData\":\"\",\"instruction\":\"<p>Bắt đầu xử lý</p>\",\"active\":true,\"hidden\":false,\"displayFields\":[],\"displayType\":1,\"layoutId\":null,\"action\":null}",
   "instruction": "<p>Bắt đầu xử lý</p>",
-  "action": null
+  "action": null,
+  "displayType": 1,
+  "layoutId": null
 }
 ```
 
@@ -260,7 +264,7 @@ Server tự sinh stage ID và tự suy `type`; không gửi ID cũ hay tự ch�
 ]
 ```
 
-Giữ các key khác nếu detail hiện tại có. Cập nhật `instruction` và `action` ở cả top-level lẫn metadata để không tạo hai nguồn dữ liệu lệch nhau.
+Giữ các key khác nếu detail hiện tại có. Cập nhật `instruction`, `action`, `displayType`, `layoutId` ở cả top-level lẫn metadata để không tạo hai nguồn dữ liệu lệch nhau.
 
 ### Detail response
 
@@ -295,10 +299,10 @@ Mỗi response stage còn có `id`, `workspaceId`, `pathComponentId`, `type`, ti
 
 ### Patch path-level
 
-`POST .../update` yêu cầu `id` và `objectFieldId` hợp lệ. Các field không gửi sẽ được giữ nguyên đối với `name`, `description`, `status`, `finishStagesGroup`, `finishStagesGroupName`.
+`POST .../update` yêu cầu `id` và `objectFieldId` hợp lệ. Các field không gửi sẽ được giữ nguyên đối với `name`, `description`, `status`, `finishStagesGroup`, `finishStagesGroupName`. Riêng `stageDisplayMode`: gửi lại giá trị đang có, hoặc `null` để giữ nguyên.
 
 ```json
-{ "id": "{pathId}", "objectFieldId": "{currentFieldId}", "status": 0 }
+{ "id": "{pathId}", "objectFieldId": "{currentFieldId}", "stageDisplayMode": null, "status": 0 }
 ```
 
 - Endpoint update hiện không thay đổi `slug`.
@@ -308,7 +312,7 @@ Mỗi response stage còn có `id`, `workspaceId`, `pathComponentId`, `type`, ti
 ### Replace stages
 
 - Bỏ `stages` hoặc gửi mảng rỗng: giữ stages hiện có.
-- Gửi `stages` không rỗng: server xóa toàn bộ stages cũ và tạo lại từ payload.
+- Gửi `stages` không rỗng: server xóa toàn bộ stages cũ và tạo lại từ payload. Mỗi stage gửi đủ `metaData`, `instruction`, `action`, `displayType`, `layoutId` như đọc ra, `null` nếu đang trống; thiếu là mất.
 
 Do đó, khi thay một stage:
 
@@ -317,7 +321,7 @@ Do đó, khi thay một stage:
 3. Resolve lại option/field/layout/action có liên quan.
 4. Reindex `displayFields` từ 0.
 5. Xếp stage theo nhóm rồi reindex toàn cục từ 1.
-6. Gửi full stages; không gửi stage ID cũ.
+6. Gửi full stages, mỗi stage đủ các key trên; không gửi stage ID cũ.
 
 Server suy stage `type` từ category option:
 

@@ -4,7 +4,7 @@ Quy trình khởi chạy khi bản ghi của một Object Type được tạo/c�
 
 ## Các trường metadata
 
-- `type`: BẮT BUỘC `"record"`
+- `type`: BẮT BUỘC `"record"`, gửi cả khi sửa; không đổi loại trigger của process đang có, cần loại khác thì tạo process mới
 - `trigger`: loại sự kiện kích hoạt: `1` tạo mới (create), `2` cập nhật (update), `3` tạo mới hoặc cập nhật, `4` xóa (delete)
 - `object`: ID của Object Type được theo dõi, BẮT BUỘC lấy qua `$object-info` (xem [Chuẩn bị](../SKILL.md#chuẩn-bị))
 - `name`: `"Start"`
@@ -12,8 +12,8 @@ Quy trình khởi chạy khi bản ghi của một Object Type được tạo/c�
 - `triggerConditions`: `1` khi `trigger` = `1` (chỉ tạo mới) hoặc `4` (xóa); `3` khi `trigger` = `2` (cập nhật) hoặc `3` (tạo mới hoặc cập nhật)
 - `onObjectFieldUpdateOption`: tuỳ chọn trường kích hoạt, chỉ áp dụng khi `trigger` = `2` hoặc `3`: `1` chạy khi bất kỳ trường nào được cập nhật (mặc định); `2` chỉ chạy khi một trong các trường chỉ định được cập nhật; `3` chạy khi bất kỳ trường nào ngoại trừ các trường chỉ định được cập nhật
 - `triggeredUpdateFields`: mảng slug trường đi với `onObjectFieldUpdateOption`; `[]` khi option = `1`, danh sách slug khi option = `2` hoặc `3`
-- `applyConditionsForRecords`: `true` (áp dụng điều kiện lọc cho bản ghi)
-- `conditions`: mảng điều kiện lọc bản ghi; mỗi phần tử gồm `field` (slug trường), `op` (toán tử), `params` (giá trị so sánh, kiểu phụ thuộc `op` và `fieldType`), `fieldType` (loại trường). Chi tiết `fieldType`, `op`, kiểu `params`: [danh mục điều kiện của object-record](../../object-record/records_filter_conditions.md#dùng-trong-process-process-creator)
+- `applyConditionsForRecords`: `true` (áp dụng điều kiện lọc cho bản ghi); có `conditions` thì bắt buộc gửi kèm, thiếu thì điều kiện có thể không được áp dụng
+- `conditions`: mảng điều kiện lọc bản ghi; mỗi phần tử gồm `field` (slug trường, bắt buộc), `op` (toán tử), `params` (giá trị so sánh, kiểu phụ thuộc `op` và `fieldType`), `fieldType` (loại trường). Chi tiết `fieldType`, `op`, kiểu `params`: [danh mục điều kiện của object-record](../../object-record/records_filter_conditions.md#dùng-trong-process-process-creator)
 - `logicType`: `"AND"` tất cả điều kiện phải thoả (mặc định); `"OR"` chỉ cần một; `"CUSTOM"` logic tuỳ chỉnh theo `logic`
 - `logic`: biểu thức khi `logicType` là `"CUSTOM"`, dùng số thứ tự điều kiện (từ 1) kết hợp `AND`, `OR` và ngoặc đơn, ví dụ `"1 AND (2 OR 3)"`; để `""` khi `logicType` là `"AND"` hoặc `"OR"`
 

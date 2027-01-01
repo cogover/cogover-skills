@@ -206,7 +206,7 @@ Payload đầy đủ:
 | `accessControls` | Không | Mảng phân quyền |
 | `tableSettings` | Không | JSON được serialize thành string |
 | `isQuickFilter` | Không | `1` nếu là quick filter, ngược lại `0` |
-| `type` | Không | Server chọn mặc định nếu bỏ qua |
+| `type` | Không | Bỏ qua là `2` (bộ lọc của Object). `10`, `11`, `12` là bộ lọc của quy trình |
 | `listItemLayout` | Không | String/null, ID list item layout |
 | `itemDetailLayout` | Không | String/null, ID item detail layout |
 | `layoutConfig` | Không | JSON object/null |
@@ -415,9 +415,11 @@ Nếu bảng operator ở đây chưa bao phủ `fieldType` cần dùng, đọc 
 | Trường | Mô tả |
 |---|---|
 | `functions` | Quyền được cấp như `VIEW`, `EDIT` |
-| `option` | Tùy chọn gán quyền |
-| `items` | Personnel/group tương ứng với `option` và `type` |
+| `option` | `1`: tất cả; `2`: chỉ `items`; `3`: tất cả trừ `items` |
+| `items` | Mảng ID theo `type`; `option: 1` gửi `[]`, `option` `2`, `3` cần ít nhất một ID |
 | `type` | Loại đối tượng phân quyền, thường `personnel` |
+
+Mỗi phần tử gửi đủ bốn trường. Tra từng ID trong `items` bằng `$user-permission` trước khi gửi: ID sai có thể làm sai quyền.
 
 Không suy diễn rằng `accessControlFunctions` có thể gửi thay cho `accessControls`: trường đầu mô tả quyền hiệu lực của người gọi trong response; trường sau là cấu hình chia sẻ dùng trong payload.
 

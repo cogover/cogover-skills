@@ -36,8 +36,8 @@
     }
   },
   "permissions": ["VIEW", "ADD", "EDIT", "DELETE", "CANCEL_INSTANCE", "VIEW_INSTANCE_PROGRESS", "VIEW_INSTANCE_FULL"],
-  "accessControls": [{ "functions": ["VIEW"], "type": "personnel", "items": [], "option": 2 }],
-  "processInstanceAccessControls": [{ "functions": ["VIEW_INSTANCE_PROGRESS"], "type": "personnel", "items": [], "option": 2 }],
+  "accessControls": [],
+  "processInstanceAccessControls": [],
   "starterPermission": {},
   "participantPermission": {},
   "overviewScreen": {"layout": [], "permissionGeneralInfo": []},

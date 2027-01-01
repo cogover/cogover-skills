@@ -3,13 +3,13 @@ name: object-path-component
 description: "Đọc, tạo, sửa, bật/tắt, xóa Path Component của Cogover Object qua API `/api/v1` (phiên Web App): thứ tự stage từ option field single-choice/radio-button, hướng dẫn, key fields, layout, action chain, nhóm trạng thái kết thúc. Dùng khi cần cấu hình Path Component bằng API thay vì trình duyệt; kiểm tra transition-rule constraint, xác minh sau khi ghi."
 metadata:
   author: cogover
-  version: "1.0.2"
+  version: "1.0.3"
 ---
 
 # Object Path Component
 
-- **Phiên bản:** `1.0.2`
-- **Ngày phát hành:** `2026-12-31`
+- **Phiên bản:** `1.0.3`
+- **Ngày phát hành:** `2027-01-01`
 
 Quản lý Path Component của Cogover Object chỉ bằng API, không dùng trang Settings hay tự động hóa trình duyệt. Chỉ dùng tài liệu đi kèm skill, thông tin người dùng cung cấp và response API của workspace; không đọc source code, bundle hay log nội bộ để suy contract. Tài liệu và API không đủ thông tin thì dừng và báo rõ phần còn thiếu.
 
@@ -46,8 +46,8 @@ Tập stage: tạo mới theo hành vi UI đưa mỗi option do field trả về
 
 Giữ nguyên mọi thuộc tính không được yêu cầu thay đổi. Nêu diff theo tên dễ đọc và ID/slug đã resolve.
 
-- Chỉ đổi `name`, `status`, `description` hoặc finish-group: gửi patch tối thiểu với `id` **và `objectFieldId` hiện tại**; bỏ `stages` khỏi body.
-- Có thay đổi stage: merge trên detail vừa đọc và gửi lại **toàn bộ** stage (server xóa và tạo lại stages khi `stages` không rỗng). Giữ các key không nhận biết trong JSON `metaData`, chỉ merge key mục tiêu; reindex stage từ `1` liên tiếp và `displayFields` từ `0`.
+- Chỉ đổi `name`, `status`, `description` hoặc finish-group: gửi patch tối thiểu với `id`, `objectFieldId` hiện tại **và `stageDisplayMode: null`** (giữ cách hiển thị đang có); bỏ `stages` khỏi body.
+- Có thay đổi stage: merge trên detail vừa đọc và gửi lại **toàn bộ** stage (server xóa và tạo lại stages khi `stages` không rỗng), mỗi stage đủ `metaData`, `instruction`, `action`, `displayType`, `layoutId`, `null` nếu đang trống. Giữ các key không nhận biết trong JSON `metaData`, chỉ merge key mục tiêu; reindex stage từ `1` liên tiếp và `displayFields` từ `0`.
 - Không đổi `slug` bằng update (endpoint update không thay đổi slug). Đổi `objectFieldId` chỉ sang field single-choice/radio-button khác **trong cùng object**, phải resolve field/option mới và gửi full stages hợp lệ cho field mới; không đổi field mà giữ stages cũ.
 
 ### 5. Validate trước khi ghi

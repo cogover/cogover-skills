@@ -3,13 +3,13 @@ name: agent-builder
 description: "Tạo, cấu hình và kiểm thử Cogover AI Agent: model/reasoning, danh tính thực thi, System Prompt, Skill CORE/EXTENDED, Tool (gồm Tool CUSTOM_MODULE gọi Custom Module Action của Custom Backend Module và Tool PERSONNEL_CHAT cho Agent chủ động nhắn tin chat cho nhân sự, Tool SPEECH chuyển ghi âm trong field file của bản ghi thành văn bản để Agent phân tích cuộc gọi), phân quyền và Data/RAG qua Web App API; kích hoạt và kiểm tra câu trả lời bằng chat/WebSocket. Phối hợp $cogover-api-auth, $cogover-custom-module."
 metadata:
   author: cogover
-  version: "1.7.0"
+  version: "1.7.1"
 ---
 
 # Agent Builder
 
-- **Phiên bản:** `1.7.0`
-- **Ngày phát hành:** `2026-10-22`
+- **Phiên bản:** `1.7.1`
+- **Ngày phát hành:** `2027-01-01`
 
 ## Phạm vi
 
@@ -63,7 +63,7 @@ Cả hai cơ chế do nền tảng tự vận hành lúc chạy; System Prompt v
 
 ### 3. Phân quyền
 
-Đọc [phân quyền](references/config-api.md#phân-quyền). Cấu hình `accessControls` phù hợp cho Agent, Skill, Tool và danh mục Data nếu dùng: người dùng thường cần `VIEW`/`EXECUTE`; nhóm bảo trì mới cần `EDIT`/`DELETE`. Giữ quyền có sẵn khi bổ sung một nhóm.
+Đọc [phân quyền](references/config-api.md#phân-quyền). Cấu hình `accessControls` phù hợp cho Agent, Skill, Tool và danh mục Data nếu dùng: người dùng thường cần `VIEW`/`EXECUTE`; nhóm bảo trì mới cần `EDIT`/`DELETE`. Giữ quyền có sẵn khi bổ sung một nhóm. Tra từng ID bằng `$user-permission` trước khi chia sẻ; `option` `2`, `3` cần ít nhất một ID.
 
 Quyền dùng Agent, danh tính thực thi và quyền dữ liệu nghiệp vụ là các phần riêng. Việc gắn Tool không tự cấp quyền Object/record/field hay quyền Process. Tool `CUSTOM_MODULE` chạy action dưới danh tính thực thi của Agent: Agent CSKH chạy bằng một nhân sự cố định cho mọi người chat dùng quyền của nhân sự đó, nên action chỉ được làm điều người chat được phép phải tự kiểm tra trong module. Khi cần resolve nhân sự/role hoặc thay đổi quyền dữ liệu, dùng [$user-permission](../user-permission/SKILL.md); khi cần metadata Object dùng [$object-info](../object-info/SKILL.md). Kiểm thử bằng đúng nhóm người dùng đích, gồm cả tình huống bị từ chối; không suy ra quyền runtime chỉ từ việc thấy Agent trong danh sách.
 

@@ -368,19 +368,6 @@
       "accessControls": [
         {
           "functions": [
-            "VIEW",
-            "ADD",
-            "EDIT",
-            "DELETE"
-          ],
-          "type": "owner",
-          "items": [
-            "PER_SAMPLE_CREATOR"
-          ],
-          "option": 2
-        },
-        {
-          "functions": [
             "VIEW"
           ],
           "type": "personnel",

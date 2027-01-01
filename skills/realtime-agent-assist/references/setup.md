@@ -70,7 +70,7 @@ Trên form AI Agent, mục **Giọng nói (AI Assist)** có hai trường. Chún
 | `sttLanguage` | Ngôn ngữ cuộc gọi | `auto` (tự nhận) hoặc mã ngôn ngữ ngắn như `vi`, `en`, `hi`. Trống = lấy ngôn ngữ đầu tiên trong `languages` của Agent |
 
 - List `53` với `modelType: REALTIME_STT` trả thêm `modelType`, `scope` (`SYSTEM`/`CUSTOM`), `isDefault`. Không gửi `modelType` thì danh sách vẫn là model LLM như cũ.
-- Cập nhật `11`: không gửi trường thì giữ nguyên; gửi `null` hoặc chuỗi rỗng thì về mặc định. Nhân bản `14`: không gửi thì kế thừa.
+- Cập nhật `11`: không gửi `sttModelId`, `sttLanguage` thì giữ nguyên; gửi `null` hoặc chuỗi rỗng thì về mặc định. Luôn gửi kèm `runAsPersonnelId` đang có của Agent, thiếu có thể mất danh tính chạy cố định. Nhân bản `14`: không gửi thì kế thừa.
 - Lỗi: `4027` `sttModelId` không hợp lệ, `4028` `sttLanguage` không hợp lệ.
 - Workspace chưa có hai trường này (response Agent không có `sttModelId`) thì bỏ qua: AI Assist dùng model mặc định của hệ thống.
 - Chọn model: mặc định đã được đánh giá cho tiếng Việt qua điện thoại. Chỉ đổi khi thử thực tế thấy model khác nhận đúng hơn với giọng/ngành của khách hàng; ghi lại lý do. Đổi model giữa chừng cuộc gọi không có tác dụng, cuộc gọi sau mới dùng model mới.

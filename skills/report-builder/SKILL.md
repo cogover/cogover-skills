@@ -3,13 +3,13 @@ name: report-builder
 description: "Tạo, cấu hình, cập nhật và kiểm chứng Report Type cùng saved report Cogover qua Public Report API `/bapi/v1/report` (hoặc `/api/v1/report` bằng phiên Web App): báo cáo 1–5 object, chọn relation và kiểu join, report field/section, cột hiển thị, group, aggregate, filter, sort, formula, preview và xác minh dữ liệu; chẩn đoán báo cáo không trả đúng dữ liệu. Phối hợp $object-info."
 metadata:
   author: cogover
-  version: "1.2.2"
+  version: "1.2.3"
 ---
 
 # Report Builder
 
-- **Phiên bản:** `1.2.2`
-- **Ngày phát hành:** `2026-12-31`
+- **Phiên bản:** `1.2.3`
+- **Ngày phát hành:** `2027-01-01`
 
 Tạo và kiểm chứng báo cáo Cogover qua Public Report API: mọi service gọi `POST https://{WORKSPACE_DOMAIN}/bapi/v1/report` (API Key Bearer) với envelope `{ "service": <number>, "payload": <object> }`. Trang hoặc Custom Frontend Module chạy trong Workspace gọi cùng service bằng phiên của người dùng đang đăng nhập qua `/api/v1/report` (`x-req-type: 9`) theo [Gọi bằng phiên Web App](references/api-contract.md#gọi-bằng-phiên-web-app). Chuỗi phụ thuộc: phân tích nghiệp vụ → khám phá object → Report Type → relation/section/field → saved report → preview và xác minh. Skill dừng ở saved report đã chạy đúng; dashboard thuộc `$dashboard-builder` và chỉ làm khi người dùng yêu cầu.
 
@@ -67,7 +67,7 @@ Create response không có ID ở path rõ ràng: không đoán path; resolve b�
 1. Kiểm tra slug bằng service `239`: `data.exists: false` là slug còn trống; `msg: "Failed"` đi kèm `r: 0` không phải lỗi.
 2. `201` với `report_type`, `name`, slug/description và base `setting` đầy đủ. Chỉ truyền ACL/folder khi đã xác định chính xác.
 3. Resolve saved report bằng ID trả về hoặc `229` theo slug.
-4. Khi cần cập nhật group/aggregate/filter/view: đọc detail hiện tại, merge cấu hình cuối vào toàn bộ `setting` hiện có (giữ cả key chưa biết, không dựng lại từ base template) rồi gọi `207`. `acl` và `folder_id` có semantics thay thế: gửi lại giá trị hiện tại nếu muốn giữ nguyên, ACL chuyển về write shape tương đương về semantics; không sao chép `created`, `updated`, `created_by`, `updated_by`, ACL ID hay field server-managed từ response/payload mẫu vào update. Chia sẻ cho người xem theo report contract cũng theo quy trình này: thêm phần tử `acl` (ví dụ `type: "role"`, `option: 2`, `functions: ["VIEW"]`) vào ACL hiện có rồi gửi lại đủ `setting`, `folder_id`, `acl`.
+4. Khi cần cập nhật group/aggregate/filter/view: đọc detail hiện tại, merge cấu hình cuối vào toàn bộ `setting` hiện có (giữ cả key chưa biết, không dựng lại từ base template) rồi gọi `207`. `setting`, `folder_id`, `acl` đều bị thay toàn bộ: gửi lại giá trị hiện tại nếu muốn giữ nguyên, kể cả khi chỉ đổi tên; ACL chuyển về write shape tương đương về semantics; không sao chép `created`, `updated`, `created_by`, `updated_by`, ACL ID hay field server-managed từ response/payload mẫu vào update. Chia sẻ cho người xem theo report contract cũng theo quy trình này: thêm phần tử `acl` (ví dụ `type: "role"`, `option: 2`, `functions: ["VIEW"]`) vào ACL hiện có, tra từng ID trước khi gửi (`option` `2`, `3` cần ít nhất một ID), rồi gửi lại đủ `setting`, `folder_id`, `acl`.
 5. Gọi lại `229` và đối chiếu từng phần của `setting` với report contract.
 
 ### 7. Chạy và xác minh dữ liệu
@@ -89,7 +89,7 @@ Báo ACL người xem của saved report. Quyền xem của persona chỉ xác n
 
 - Tham số: `--service <số>`; `--payload '<JSON>'` hoặc `--payload-file <path|->` (`-` đọc stdin); `--workspace-domain` (mặc định lấy `COGOVER_BASE_URL`, rồi `COGOVER_WORKSPACE_DOMAIN`; chỉ nhận `https://<host>`, không path/query); `--timeout` giây (mặc định 60); `--execute` để gửi thật, mặc định chỉ dry-run in `endpoint`, `request`, `warnings`; `--apply` bắt buộc thêm với mọi service ngoài nhóm đọc (gồm `200`, `211`, `215`, `220`, `221`, `222`, `223`, `229`, `230`, `239`, `246`). `COGOVER_API_KEY` đọc từ môi trường khi `--execute`; đặt qua secret store hoặc phiên shell riêng, không paste vào command/log.
 - Exit code: `0` thành công; `2` payload/cấu hình không hợp lệ; `3` HTTP lỗi hoặc `r != 0`; `4` lỗi mạng.
-- Warning dry-run phải xử lý trước khi gửi: `212` có `meta_data`; `207` thiếu `folder_id`/`acl`; `202`/`231` có relation nhưng thiếu `meta_data`; `200` `filter_type: 3` thiếu `logic_sequence`.
+- Warning dry-run phải xử lý trước khi gửi: `212` có `meta_data`; `207` thiếu `setting`/`folder_id`/`acl`; `202`/`231` có relation nhưng thiếu `meta_data`; `200` `filter_type: 3` thiếu `logic_sequence`.
 - `--apply` không thay thế kiểm tra precondition. Luôn đọc response thô và xác minh postcondition bằng service đọc.
 
 ```bash

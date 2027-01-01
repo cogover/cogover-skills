@@ -298,7 +298,9 @@ Các object trong `actionChain` thực tế có thể chứa thêm ID được s
 | `iconOnly` | Boolean/Integer | Không | Chỉ hiển thị icon hay không |
 | `icon` | String/null | Không | Định danh icon ở light mode |
 | `iconDarkMode` | String/null | Không | Định danh icon ở dark mode |
-| `isBackground` | Boolean/Integer | Không | Chạy nền với action có hỗ trợ |
+| `isBackground` | Boolean/Integer | Không | Mặc định `0`: bấm nút mở cửa sổ đã điền sẵn, bấm Lưu mới ghi. `1`: bấm là lưu ngay; dùng cho `11`, và `12` có đích `$currentRecord` hoặc `$currentRecord.<lookup>` |
+| `confirmBeforeRun` | Boolean | Không | Hỏi lại trước khi chạy; chỉ có tác dụng cùng `isBackground: 1`, nên mặc định bật kèm |
+| `confirmTitle`, `confirmMessage` | String | Không | Tiêu đề, nội dung hộp hỏi lại. Xem [Lưu ngay và hỏi lại](#lưu-ngay-và-hỏi-lại) |
 | `modalWidth` | Integer/null | Không | Chiều rộng modal tùy chỉnh |
 | `modalWidthUnit` | String/null | Không | Giao diện quản lý hỗ trợ `px` và `%` |
 | `showRecordAfterAction` | Integer/Boolean | Không | `1` để hiển thị các bản ghi chịu tác động sau khi chạy action |
@@ -468,6 +470,11 @@ Hãy coi các mảng/object sau là cấu hình đầy đủ thay vì bản vá 
 - `filterIds`
 
 Khi sửa button dùng một trong các cấu trúc này, hãy gửi toàn bộ giá trị hiện tại kèm phần thay đổi. Cách này tránh dữ liệu quan hệ bị xóa hoặc giữ ở trạng thái không đồng nhất do trường bị bỏ qua.
+
+Riêng `autofill` và `autofillFields`: gửi lại ở **mọi** lần cập nhật button đang có các cấu hình này, kể cả khi chỉ đổi tên hoặc `status`; thiếu là mất.
+
+- View trả `value` dạng object: đổi lại thành JSON string trước khi gửi.
+- `actionType: 4`: view không trả `autofillFields`. Hỏi người dùng danh sách đang cấu hình trước khi sửa, không tự gửi mảng rỗng.
 
 ### Ví dụ cURL: Cập nhật Button Chain
 
@@ -657,6 +664,20 @@ Nếu có ít nhất một custom-button ID tồn tại, backend hiện sẽ xó
 | `2` | Modal bên trái |
 | `3` | Modal bên phải |
 | `4` | Modal toàn màn hình |
+| `5` | Vừa khung trang |
+
+### Lưu ngay và hỏi lại
+
+`confirmTitle`, `confirmMessage` là JSON string của mảng đúng hai phần tử, hai `language` khác nhau, `message` tối đa 255 ký tự. Không gửi thì giao diện dùng câu mặc định.
+
+```json
+{
+  "isBackground": 1,
+  "confirmBeforeRun": true,
+  "confirmTitle": "[{\"language\":\"vi-VN\",\"message\":\"Xác nhận duyệt\"},{\"language\":\"en-US\",\"message\":\"Confirm approval\"}]",
+  "confirmMessage": "[{\"language\":\"vi-VN\",\"message\":\"Duyệt phiếu này?\"},{\"language\":\"en-US\",\"message\":\"Approve this record?\"}]"
+}
+```
 
 ### Cấu hình Export (`actionType = 8`)
 
@@ -952,8 +973,8 @@ Giao diện quản lý cung cấp tính năng này cho các action type `11`, `1
     "method": "POST",
     "headers": [
       {
-        "key": "Authorization",
-        "value": "Bearer $record.api_token"
+        "key": "X-Customer-Code",
+        "value": "$record.customer_code"
       }
     ],
     "body": "{\"recordId\":$record.id,\"name\":$record.name}",
@@ -968,7 +989,7 @@ Giao diện quản lý cung cấp tính năng này cho các action type `11`, `1
 - `method` phải là `GET`, `POST`, `PUT` hoặc `DELETE`.
 - `GET` không sử dụng `body`.
 - `body`, nếu có, là JSON string biểu diễn một object hoặc array.
-- Header key chỉ dùng chữ cái, chữ số, dấu gạch ngang hoặc dấu gạch dưới.
+- Header key chỉ dùng chữ cái, chữ số, dấu gạch ngang hoặc dấu gạch dưới. Không đặt token, mật khẩu hay field chứa khoá vào header, URL hoặc body.
 - `$record.<fieldSlug>` và `$record["fieldSlug"]` là tham chiếu biến của bản ghi hiện tại được UI hỗ trợ.
 
 ## Quy ước Response và lỗi

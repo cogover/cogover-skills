@@ -445,6 +445,8 @@ def payload_warnings(service: int, payload: dict[str, Any]) -> list[str]:
             "service 212 does not accept meta_data; move the graph to the required service 202 call"
         )
     if service == 207:
+        if "setting" not in payload:
+            warnings.append("service 207 omits setting; the current report setting may be cleared")
         if "folder_id" not in payload:
             warnings.append("service 207 omits folder_id; the current folder may be cleared")
         if "acl" not in payload:

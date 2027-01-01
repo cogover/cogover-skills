@@ -119,7 +119,7 @@ Khởi tạo tối thiểu khi `pageSettings.buttons` chưa tồn tại:
 
 1. View Object Button và layout ngay trước khi sửa; xác minh `layout.objectTypeSlug == button.objectTypeSlug`, layout hỗ trợ xem/sửa và đúng web/mobile/access control cần áp dụng.
 2. Sao chép nguyên `pageSettings.buttons` hiện tại (hoặc khởi tạo tối thiểu). Tìm entry theo `buttonId`: có rồi thì không append, chỉ cập nhật thuộc tính được yêu cầu; chưa có thì append hoặc chèn vào vị trí được yêu cầu.
-3. Dựng payload theo allowlist Layouts V2, chỉ thay `pageSettings.buttons`; giữ nguyên `content`, `title`, access control và mọi key khác trong `pageSettings`; không gửi raw response.
+3. Dựng payload gồm `accessControls` và toàn bộ `pageSettings`, chỉ thay `pageSettings.buttons`; không gửi `content`, `title` (giữ nguyên trên server); không gửi raw response.
 4. `PUT /bapi/v1/layouts_v2/{LAYOUT_ID}` rồi view lại.
 
 Dựng phần `pageSettings` bằng `jq` từ response layout mới nhất và một entry `$entry` đã xác minh:

@@ -63,8 +63,8 @@ Không dùng `Authorization: Bearer {API_KEY}` cho bất kỳ endpoint `/api/v1`
 | `flows` | array | Bắt buộc, khác rỗng | Khi update, mảng khác rỗng thay toàn bộ flows |
 | `metaData` | string | Bắt buộc theo skill | JSON string chứa UI-safe `nodes` và `viewport`; metadata tối giản có thể làm UI React Flow không an toàn |
 | `sort` | integer | Tùy chọn | Bỏ trống khi create để server dùng max sort của field + 1 |
-| `shouldFilterRecord` | boolean | Tùy chọn | Mặc định `false` |
-| `recordFilter` | object | Có điều kiện | Chỉ dùng khi `shouldFilterRecord: true` |
+| `shouldFilterRecord` | boolean | Tùy chọn | Mặc định `false`. Khi sửa, luôn gửi lại giá trị đang có, hoặc `null` để giữ nguyên |
+| `recordFilter` | object | Có điều kiện | Dùng khi `shouldFilterRecord: true`. Khi sửa rule đang bật bộ lọc, gửi `recordFilter` là ghi đè bộ lọc hiện tại dù không gửi cờ; không đổi bộ lọc thì bỏ trường này |
 | `cloneTargetValue` | string/null | Tùy phiên bản | Contract UI hiện có; chỉ là target của flow từ `_initial` |
 
 Server-managed fields như `workspaceId`, `objectTypeId`, `created`, `updated`, `createdBy`, `updatedBy` chỉ dùng để đọc/xác minh. Không cần đưa vào payload create.
@@ -82,7 +82,7 @@ Server-managed fields như `workspaceId`, `objectTypeId`, `created`, `updated`, 
       "params": "{optionSlug}"
     }
   ],
-  "type": 1,
+  "type": 6,
   "index": 0
 }
 ```

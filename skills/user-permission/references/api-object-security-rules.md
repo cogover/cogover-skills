@@ -324,8 +324,8 @@ Create và delete dùng top-level `data` array và hỗ trợ batch. Nếu một
 
 - Có thể dùng `objectSlug` thay cho `objectTypeId`.
 - Bỏ `status` để audit toàn bộ cấu hình, sau đó kiểm tra từng họ rule (`type: 1`, `type: 2`) có ít nhất một rule `status: 1` hay không. Chỉ rule active mới kích hoạt cổng của họ rule đó và đóng góp quyền; họ rule chỉ còn rule inactive được xử lý như không có rule active ở cổng đó.
-- `withDetails: false` trả `filter: null` và mảng chi tiết rỗng; dùng `true` khi cần audit.
-- Endpoint chưa phân trang.
+- Không gửi `withDetails` hoặc gửi `false` thì response thiếu `filter`, `personnelFilters`, `scopes`; điều đó không có nghĩa là rule trống. Dùng `true` khi cần audit và trước khi sửa.
+- Endpoint không phân trang: đọc lần lượt theo từng Object (`objectTypeId` hoặc `objectSlug`).
 
 Chi tiết:
 
@@ -352,9 +352,7 @@ Endpoint nhận đúng một object trong `data`:
         "logicType": "AND",
         "logic": "",
         "conditions": []
-      },
-      "personnelFilters": [],
-      "scopes": []
+      }
     }
   ]
 }
@@ -364,7 +362,7 @@ Endpoint nhận đúng một object trong `data`:
 - Không gửi `objectTypeId`, `type`, `isStandard`; endpoint không đổi các field này.
 - Bỏ `filter`, `personnelFilters` hoặc `scopes` để giữ nguyên phần tương ứng.
 - Nếu gửi `personnelFilters` hoặc `scopes`, array là toàn bộ trạng thái đích; phần tử cũ không còn sẽ bị xoá.
-- Không gửi mảng rỗng trừ khi chủ đích xoá toàn bộ cấu hình đó và đã đánh giá rule còn hợp lệ.
+- Không gửi `personnelFilters` hoặc `scopes` rỗng: không đổi thì bỏ trường, đổi thì gửi đủ danh sách. Muốn rule không khớp ai thì dùng [rule giữ chỗ](#rule-giữ-chỗ-không-chọn-nhân-sự).
 - Đọc chi tiết mới nhất trước update và đọc lại sau update.
 
 ## Vô hiệu hoá và xoá

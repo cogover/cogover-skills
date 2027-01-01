@@ -2,7 +2,11 @@
 
 Áp dụng cho mọi cập nhật layout: nội dung, script, `pageSettings.buttons`, Path Component. Allowlist, trường server-managed và quy tắc xác minh nằm ở mục "Layouts V2 API" trong [SKILL.md](../SKILL.md).
 
+Trường không gửi được giữ nguyên, trường đã gửi bị thay cả khối. `accessControls` bắt buộc ở mọi lần cập nhật.
+
 ## Mẫu PUT
+
+Mẫu đủ trường, dùng khi sửa bố cục. Chỉ đổi script hoặc button thì gửi `accessControls` và toàn bộ `pageSettings`, không gửi `content`.
 
 ```bash
 curl --silent --location --request PUT 'https://{WORKSPACE_DOMAIN}/bapi/v1/layouts_v2/{LAYOUT_ID}' \
@@ -28,7 +32,7 @@ curl --silent --location --request PUT 'https://{WORKSPACE_DOMAIN}/bapi/v1/layou
   }'
 ```
 
-`title` chỉ gửi khi view trả object; view trả `null` thì bỏ key này (gửi `null` trả `42201`).
+`title` chỉ gửi khi view trả object; view trả `null` thì bỏ key này. `42201` khi cập nhật là do `title: null`, `content` rỗng hoặc thiếu `accessControls`.
 
 ## Cập nhật script bằng jq
 
@@ -44,19 +48,8 @@ curl --silent --location 'https://{WORKSPACE_DOMAIN}/bapi/v1/layouts_v2/view' \
 | jq --rawfile script "$SCRIPT_FILE" '
     .data
     | {
-        name,
-        objectTypeSlug,
-        status,
-        type,
-        updateRecordMode,
         accessControls: [.accessControls[] | {functions, option, type, items: (if .option == 1 then [] else [.items[].id] end)}],
-        hasComponentPath,
-        content,
-        title,
-        pageSettings: ((.pageSettings // {}) + {script: $script}),
-        functionLayout,
-        isWeb: (.isWeb == true or .isWeb == 1),
-        isMobile: (.isMobile == true or .isMobile == 1)
+        pageSettings: ((.pageSettings // {}) + {script: $script})
       }
     | if .title == null then del(.title) else . end
   ' \

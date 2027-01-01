@@ -132,10 +132,12 @@ Ba validation bắt buộc trước khi gửi:
 
 | Field | Type | Mô tả |
 |---|---|---|
-| `type` | String | Loại quyền: `owner`, `personnel` |
+| `type` | String | `personnel`, `role`, `department`, `position`, `department_children`. Không gửi `owner`: server tự thêm người tạo |
 | `functions` | Array\<String\> | Danh sách quyền: `VIEW`, `ADD`, `EDIT`, `DELETE` |
-| `items` | Array\<String\> | Danh sách ID đối tượng được gán quyền |
-| `option` | Integer | Tùy chọn quyền (1: tất cả, 2: chỉ định) |
+| `items` | Array\<String\> | Danh sách ID theo `type`; `option` `2`, `3` cần ít nhất một ID |
+| `option` | Integer | `1`: tất cả; `2`: chỉ `items`; `3`: tất cả trừ `items` |
+
+`processInstanceAccessControls[]` cùng dạng, `functions` là quyền với lượt chạy. Không cấp cho ai thì gửi cả danh sách là `[]`, không gửi `option: 2` với `items` rỗng. Tra từng ID trong `items` bằng `$user-permission` trước khi gửi: ID sai có thể làm sai quyền.
 
 ### `userTasks[]`
 
@@ -164,6 +166,8 @@ Ba validation bắt buộc trước khi gửi:
 | `id` | ID của quy trình cần cập nhật |
 
 **Request Body:** JSON object chứa thông tin cần cập nhật. Server lấy ID từ body: phải gửi `id` (`PE...`) trong body, trùng với ID trên URL; chỉ có ID trên URL thì yêu cầu bị từ chối. `type` cũng bắt buộc. Gửi đủ `xmlString`, `resources`, `userTasks`, `actions`, `gateWays`, `loops`, `overviewScreen`, `metadata` như khi tạo: cấu hình cũ của version bị thay bằng nội dung trong body, phần không gửi sẽ mất. `name` và `slug` không đổi qua endpoint này.
+
+Triggered Flow: luôn gửi `metadata.type` đúng loại đang dùng (`record` hoặc `webhook`), không đổi loại trigger khi sửa; cần loại khác thì tạo process mới. Webhook có xác thực: theo [Sửa webhook đang có xác thực](nodes/webhook-triggered-flow.md#sửa-webhook-đang-có-xác-thực). Sai các điểm này có thể mất cấu hình.
 
 **Response:**
 - `200` - Cập nhật thành công (`r = 0`)

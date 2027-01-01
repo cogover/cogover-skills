@@ -3,12 +3,12 @@ name: object-button
 description: "Phân tích nghiệp vụ và quản lý Object Button qua Object Buttons API `/bapi/v1/object-buttons`: list, view, tạo, cập nhật, xóa; cấu hình create/update/export, autofill, action chain, group, Call API, Export and Merge PDF, filter, kết quả sau action; đặt button/Button chain lên layout xem/sửa và icon light/dark qua $object-layout, $cogover-icon."
 metadata:
   author: cogover
-  version: "1.0.4"
+  version: "1.0.5"
 ---
 
 # Object Button
 
-- **Phiên bản:** `1.0.4`
+- **Phiên bản:** `1.0.5`
 - **Ngày phát hành:** `2027-01-01`
 
 Biến ý định nghiệp vụ thành một hành động có ngữ cảnh trên Cogover Object và quản lý cấu hình đó qua `/bapi/v1/object-buttons` (API Key Bearer): list, view, create, update, delete. Một Object Button có thể mở nhanh một thao tác đã điền sẵn dữ liệu, tác động lên bản ghi hiện tại hoặc Object khác, hay điều phối nhiều action theo thứ tự và truyền kết quả giữa các bước. Credential, header và quy ước response/lỗi chung: theo [$cogover-api-auth](../cogover-api-auth/SKILL.md).
@@ -69,6 +69,7 @@ Chọn cấu trúc nhỏ nhất đáp ứng đúng nghiệp vụ:
 4. Cấu hình theo action:
    - `11`, `12`, `13`, `16`, `19`: `listSourceObject` theo thứ tự thật, `"$currentRecord"` cho bản ghi hiện tại; chỉ đặt target và layout sau khi đã resolve Object/layout tương ứng.
    - Autofill: `field` và `valueDataType` từ đúng Object; khoá theo đích: cập nhật bản ghi hiện tại (`12` với `$currentRecord`, `19`) dùng `source` với `field: "$currentRecord.<slug>"`, cập nhật bản ghi khác dùng `targetUpdate`, tạo dùng `targetCreate` (sai khoá thì nút chạy mà field không đổi); `value` của `targetCreate`, `targetUpdate`, `source` serialize thành JSON string tương thích UI; `isVariable` đúng với giá trị hằng hoặc tham chiếu; chỉ thêm `objectTypeSlug` hoặc key mapping khác khi nguồn biến đã xác định từ API reference hay một button UI tương tự; xác minh mọi related list trước khi dùng `syncRelatedList` hoặc `autofillRelatedList`.
+   - `11`, và `12` có đích `$currentRecord` hoặc `$currentRecord.<lookup>`: mặc định bấm nút mở cửa sổ, bấm Lưu mới ghi. Người dùng muốn bấm là lưu ngay thì `isBackground: 1` kèm `confirmBeforeRun: true`, xem [Lưu ngay và hỏi lại](references/api-object-buttons.md#lưu-ngay-và-hỏi-lại). Báo cho người dùng nút hoạt động theo cách nào.
    - List button `16`, `19`: resolve toàn bộ `filterIds`, `buttonIndex`, layout/display và autofill; `popupDisplayType: 0` chỉ cho luồng chuyển đến trang tạo của action `16`.
    - Export `8`: đúng một cấu hình, layout (`fileDownloadType: 0`) hoặc document template (`fileDownloadType: 1`).
    - Export and Merge PDF `20`: bắt buộc `metadata.fileFieldSlug` là field thật; chỉ thêm `identifierFieldSlug` khi cần.
@@ -106,7 +107,7 @@ Chọn cấu trúc nhỏ nhất đáp ứng đúng nghiệp vụ:
 
 1. View ngay trước khi sửa; từ chối update standard button. Không đổi `slug`, `objectTypeSlug`, `type` hoặc trường server-managed.
 2. Chỉ thay đổi phần người dùng yêu cầu; không gửi nguyên raw response làm payload. Payload tối thiểu gồm trường cần đổi và toàn bộ cấu trúc lồng nhau bị tác động; chỉ thêm các trường dùng chung khi validation của endpoint yêu cầu, lấy nguyên giá trị từ view mới nhất.
-3. `autofill`, `autofillFields`, `actionChain`, `children`, `filterIds` là cấu hình thay thế toàn bộ: gửi lại toàn bộ giá trị hiện tại kèm thay đổi; không gửi mảng/object rỗng trừ khi người dùng muốn xóa toàn bộ cấu hình đó. Đổi `actionType`: dựng lại và xác minh toàn bộ cấu hình bắt buộc của action mới, không giữ trường riêng của action cũ nếu không còn hợp lệ.
+3. Button có `autofill` hoặc `autofillFields`: gửi lại ở mọi lần cập nhật, kể cả chỉ đổi tên hoặc tắt nút; cách dựng và trường hợp `actionType: 4` theo [Cách cập nhật cấu hình lồng nhau](references/api-object-buttons.md#cách-cập-nhật-cấu-hình-lồng-nhau). `autofill`, `autofillFields`, `actionChain`, `children`, `filterIds` là cấu hình thay thế toàn bộ: gửi lại toàn bộ giá trị hiện tại kèm thay đổi; không gửi mảng/object rỗng trừ khi người dùng muốn xóa toàn bộ cấu hình đó. Đổi `actionType`: dựng lại và xác minh toàn bộ cấu hình bắt buộc của action mới, không giữ trường riêng của action cũ nếu không còn hợp lệ.
 4. Gọi `PUT /bapi/v1/object-buttons/{button_id}` (thành công: HTTP `200`, `r: 0`, thường `data: 1`), rồi view lại và so sánh trạng thái trước/sau.
 
 ## Xóa button
